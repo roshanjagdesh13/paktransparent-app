@@ -4,7 +4,15 @@
  */
 
 import { EventEmitter } from 'node:events';
-import { handleRequest } from './server.mjs';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dataDirectory = await mkdtemp(join(tmpdir(), 'paktransparent-test-'));
+process.env.PAKTRANSPARENT_DB_FILE = join(dataDirectory, 'db.json');
+
+let handleRequest;
 
 function executeRequest(method, url, data = null, token = null) {
   return new Promise((resolve, reject) => {
@@ -124,6 +132,36 @@ async function runTests() {
     if (res.data.data.length === 0) throw new Error('Expected projects array to be populated');
   });
 
+  for (const endpoint of ['/api/projects', '/api/reports']) {
+    await test(endpoint + ' returns consistent pages and defaults', async () => {
+      const baseline = await executeRequest('GET', endpoint);
+      assert.equal(baseline.status, 200);
+      assert.equal(baseline.data.pagination.page, 1);
+      assert.equal(baseline.data.pagination.limit, 20);
+      assert.ok(baseline.data.data.length > 0);
+
+      const second = await executeRequest('GET', endpoint + '?page=2&limit=1');
+      assert.equal(second.status, 200);
+      assert.equal(second.data.pagination.page, 2);
+      assert.equal(second.data.pagination.hasPrevious, true);
+      assert.deepEqual(second.data.data, baseline.data.data.slice(1, 2));
+
+      const beyond = await executeRequest('GET', endpoint + '?page=9007199254740991');
+      assert.equal(beyond.status, 200);
+      assert.equal(beyond.data.pagination.hasNext, false);
+      assert.deepEqual(beyond.data.data, []);
+    });
+
+    await test(endpoint + ' rejects invalid page and limit values', async () => {
+      for (const query of ['page=', 'page=0', 'page=-1', 'page=2foo', 'page=9007199254740992',
+        'limit=0', 'limit=-1', 'limit=1.5', 'limit=101']) {
+        const response = await executeRequest('GET', endpoint + '?' + query);
+        assert.equal(response.status, 400, query);
+        assert.equal(response.data.success, false, query);
+      }
+    });
+  }
+
   // 5. Create Project (Official Action)
   let createdProjectId = '';
   await test('POST /api/projects - Official sanctions new project', async () => {
@@ -223,9 +261,18 @@ async function runTests() {
   // 13. Macro Analytics Endpoint
   await test('GET /api/analytics - Returns Macro Transparency Metrics', async () => {
     const res = await executeRequest('GET', '/api/analytics');
-    if (res.status !== 200 || !res.data.success || !res.data.data.totalBudget) {
-      throw new Error(`Failed to fetch analytics: ${JSON.stringify(res.data)}`);
-    }
+    assert.equal(res.status, 200);
+    assert.equal(res.data.success, true);
+    const { totalBudget, totalSpent, spendingRate, bySector } = res.data.data;
+    const projects = await executeRequest('GET', '/api/projects');
+    assert.ok(totalBudget > 0);
+    assert.ok(totalSpent > 0);
+    assert.equal(totalBudget, projects.data.data.reduce((sum, project) => sum + project.budgetAllocated, 0));
+    assert.equal(totalSpent, projects.data.data.reduce((sum, project) => sum + project.budgetSpent, 0));
+    assert.equal(spendingRate, Math.round(totalSpent / totalBudget * 100));
+    const healthcare = projects.data.data.filter(project => project.category === 'healthcare');
+    assert.equal(bySector.healthcare.count, healthcare.length);
+    assert.equal(bySector.healthcare.budget, healthcare.reduce((sum, project) => sum + project.budgetAllocated, 0));
   });
 
   // 14. Budget Comparison Endpoint
@@ -234,17 +281,24 @@ async function runTests() {
     if (res.status !== 200 || !res.data.success || !Array.isArray(res.data.data)) {
       throw new Error(`Failed to fetch budget comparison: ${JSON.stringify(res.data)}`);
     }
+    const created = res.data.data.find(project => project.id === createdProjectId);
+    assert.equal(created.title, 'Automated Test Hospital Wing');
+    assert.equal(created.sector, 'healthcare');
+    assert.equal(created.budget, 5000000000);
+    assert.equal(created.progress, 0);
+    assert.equal(created.variance, 0);
   });
 
   console.log(`\n========================================`);
   console.log(`Test Results: ${passed} Passed, ${failed} Failed`);
   console.log(`========================================\n`);
 
-  if (failed > 0) {
-    process.exit(1);
-  } else {
-    process.exit(0);
-  }
+  if (failed > 0) process.exitCode = 1;
 }
 
-runTests();
+try {
+  ({ handleRequest } = await import('./server.mjs'));
+  await runTests();
+} finally {
+  await rm(dataDirectory, { recursive: true, force: true });
+}
