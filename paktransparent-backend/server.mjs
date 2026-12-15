@@ -16,6 +16,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = process.env.PORT || 3000;
+const PAGINATION_ERROR = 'page must be a positive safe integer and limit must be an integer from 1 to 100.';
 const DB_FILE = process.env.PAKTRANSPARENT_DB_FILE || path.join(__dirname, 'data', 'db.json');
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
 const JWT_SECRET = process.env.JWT_SECRET || 'pak_transparent_secure_jwt_secret_2024';
@@ -497,7 +498,7 @@ export async function handleRequest(req, res) {
       if (!pagination) {
         sendJson(res, 400, {
           success: false,
-          error: 'page must be a positive safe integer and limit must be an integer from 1 to 100.',
+          error: PAGINATION_ERROR,
         });
         return;
       }
@@ -577,7 +578,7 @@ export async function handleRequest(req, res) {
       if (!pagination) {
         sendJson(res, 400, {
           success: false,
-          error: 'page must be a positive safe integer and limit must be an integer from 1 to 100.',
+          error: PAGINATION_ERROR,
         });
         return;
       }
@@ -640,11 +641,19 @@ export async function handleRequest(req, res) {
     }
 
     if (pathname === '/api/reports/my' && req.method === 'GET') {
-      sendJson(res, 200, {
-        success: true,
-        data: db.reports,
-        pagination: { page: 1, limit: 50, total: db.reports.length, totalPages: 1 },
-      });
+      if (!authUser) {
+        sendJson(res, 401, { success: false, error: 'Unauthorized' });
+        return;
+      }
+
+      const pagination = parsePagination(url.searchParams);
+      if (!pagination) {
+        sendJson(res, 400, { success: false, error: PAGINATION_ERROR });
+        return;
+      }
+
+      const ownReports = db.reports.filter((report) => report.citizenId === authUser.id);
+      sendJson(res, 200, { success: true, ...paginate(ownReports, pagination) });
       return;
     }
 

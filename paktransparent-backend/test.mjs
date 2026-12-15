@@ -209,6 +209,21 @@ async function runTests() {
     createdReportId = res.data.data.id;
   });
 
+  await test('GET /api/reports/my - Signed-in citizen can page through submitted reports', async () => {
+    const first = await executeRequest('GET', '/api/reports/my?limit=1', null, citizenToken);
+    assert.equal(first.status, 200);
+    assert.equal(first.data.data[0].id, createdReportId);
+    assert.equal(first.data.pagination.limit, 1);
+    assert.equal(first.data.pagination.page, 1);
+    assert.ok(first.data.pagination.total >= 1);
+
+    const next = await executeRequest('GET', '/api/reports/my?page=2&limit=1', null, citizenToken);
+    assert.equal(next.status, 200);
+    assert.equal(next.data.pagination.page, 2);
+    assert.equal(next.data.pagination.total, first.data.pagination.total);
+    assert.ok(next.data.data.every(report => report.id !== createdReportId));
+  });
+
   // 8. Update Report Status (Government Resolution)
   await test('PATCH /api/reports/:id/status - Government official resolves complaint', async () => {
     const res = await executeRequest(
