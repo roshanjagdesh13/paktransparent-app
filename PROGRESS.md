@@ -1,0 +1,15 @@
+# Development checkpoint
+
+Local baseline c16d31a preserves the previous pilot. Merge 34b6273 integrates origin/main through 2e429c0. The authorized publication target for this development checkpoint is codex/stitch-pilot. Verify the current remote hash with git ls-remote origin refs/heads/codex/stitch-pilot.
+
+## Verified locally
+
+- All 48 HTML files enumerated and parsed for screen names, images and controls. See [screen inventory](docs/screens.md). No raw reference exports are distributed.
+- Web dashboard, budget summary, shortcuts, profile, language and motion controls, local fonts, phone navigation and shared styling updated. Flutter palette and allocation summary updated. The desktop layout extends phone references. National figures are labeled separately from local projects. AI estimates and fictional project statuses are excluded.
+- The portfolio cover uses actual signed-out screenshots. Compare [before](docs/before-390.png) and [after](docs/after-390.png) at phone size or [before](docs/before-1440.png) and [after](docs/after-1440.png) at desktop size.
+- Legacy API 19 passed. Pilot API, disk persistence and DOM 8 passed. Flutter widget tests 6 passed. Edge checked eight roles in English and Urdu at 320, 360, 768, 1024 and 1440 CSS pixels. Workflows run once per role. No physical phone connected.
+- GET /health reads the SQLite routes table. Changing a password revokes sessions transactionally. Static resources are cached in process, so restart after editing assets.
+
+## Remaining work
+
+No complete screen-by-screen visual sign-off. Match every export, check localization and assistive technology, complete onboarding, verified identity and recovery, document workflows, map, notifications, account settings, project proposal wizard, contractor profiles, and native Flutter coverage. Unverified production builds, physical devices, performance targets, manual accessibility, Firefox and independent security review. The local pilot uses unencrypted SQLite and test identities. Real identity, approved jurisdiction data, evidence handling, backups, recovery exercises, hosting, HTTPS and independent review remain prerequisites. See TRACKER.md. No official affiliation or production authorization.

@@ -23,7 +23,9 @@ void main() {
       final dynamic state = tester.state(find.byType(CitizenPilot));
       state.desk = <String, dynamic>{
         'cases': [],
-        'routes': [{'area': 'Peshawar urban service area', 'service': 'Sewerage'}],
+        'routes': [
+          {'area': 'Peshawar urban service area', 'service': 'Sewerage'}
+        ],
         'region': {'anchors': []},
         'levels': ['Low', 'Critical'],
         'hazards': ['None reported', 'Open excavation'],

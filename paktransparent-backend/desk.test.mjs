@@ -34,7 +34,7 @@ test('original dashboard, public records, citizen intake and session cleanup',as
   const home=q('[data-tab="dashboard"]');
   assert.equal(home.getAttribute('aria-current'),'page');
   key(home,'End');
-  assert.equal(doc.activeElement.dataset.tab,'community');
+  assert.equal(doc.activeElement.dataset.tab,'profile');
   key(doc.activeElement,'Home');
   assert.equal(doc.activeElement,home);
   q('#langToggleBtn').click();
@@ -69,6 +69,11 @@ test('original dashboard, public records, citizen intake and session cleanup',as
   q('#login input[name=password]').value='temporary password';
   q('#login [value=register]').click();
   await until(()=>q('#tab-report.active'));
+  q('[data-tab="profile"]').click();
+  assert.equal(q('#accountAlias').textContent,'test_citizen');
+  q('#reduceMotion').click();
+  assert.ok(doc.documentElement.classList.contains('reduce-motion'));
+  q('[data-tab="report"]').click();
   q('#report textarea').value='Example road damage for testing';
   q('#report').requestSubmit();
   await until(()=>q('#cases').textContent.includes('Example road damage'));

@@ -78,7 +78,7 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
   }
   async function register(name,password,scope=null,secret=null){
     check(/^[a-z0-9_-]{3,40}$/.test(name));
-    field(password,12,128);
+    password=field(password,12,128);
     if(scope){
       const allowed=scope.startsWith('Contract · ')
         ? one("SELECT 1 FROM schemes WHERE 'Contract · '||id=? AND json_extract(data,'$.contract') IS NOT NULL",scope)
@@ -102,7 +102,7 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
     if(path==='/login'){
       const u=one('SELECT * FROM users WHERE name=?',field(b.name));
       const hash=await derive(field(b.password,12,128),u?.salt??randomBytes(16));
-      check(u && timingSafeEqual(hash,u.hash),'Sign-in failed',401);
+      check(u && timingSafeEqual(hash,u.hash) && one('SELECT 1 FROM users WHERE name=? AND hash=?',u.name,u.hash),'Sign-in failed',401);
       if(u.scope){
         const step=Math.floor(clock()/30000);
         check(b.code===otp(u.secret,step) && run('UPDATE users SET lastStep=? WHERE name=? AND lastStep<?',step,u.name,step).changes,'Sign-in failed',401);
@@ -114,6 +114,18 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
     const u=one('SELECT users.* FROM sessions JOIN users USING(name) WHERE key=? AND expires>?',key,clock());
     check(u,'Sign in again',401);
     if(path==='/logout'){run('DELETE FROM sessions WHERE key=?',key);return {};}
+    if(path==='/password'){
+      const current=field(b.current,12,128), next=field(b.next,12,128);
+      check(current!==next,'Choose a different password');
+      check(timingSafeEqual(await derive(current,u.salt),u.hash),'Current password incorrect',403);
+      const salt=randomBytes(16),hash=await derive(next,salt);
+      return transaction(()=>{
+        check(one('SELECT 1 FROM sessions WHERE key=? AND expires>?',key,clock()),'Sign in again',401);
+        check(run('UPDATE users SET salt=?,hash=? WHERE name=? AND hash=?',salt,hash,u.name,u.hash).changes,'Sign in again',401);
+        run('DELETE FROM sessions WHERE name=?',u.name);
+        return {changed:true};
+      });
+    }
     const routes=all('SELECT * FROM routes ORDER BY area,service')
       .filter(r=>fixtures || !r.area.startsWith('Demo '))
       .map(r=>({...mandates.find(m=>m.area===r.area && m.service===r.service),...r}));
@@ -300,6 +312,13 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
     });
   }
   const limits=new Map();
+  const assets=new Map([
+    ['/','desk.html'],['/desk.js','desk.js'],['/navigation.js','navigation.js'],
+    ['/styles.css','public/styles.css'],['/desk.css','desk.css'],['/stitch.css','stitch.css'],
+    ...['inter.woff2','notonastaliqurdu.woff2','manrope.woff2','commissioner.woff2','symbols.ttf']
+      .map(font=>['/fonts/'+font,'fonts/'+font])
+  ]);
+  const cache=new Map();
   const server=createServer(async(req,res)=>{
     const send=(status,data)=>{
       res.writeHead(status,{'Content-Type':'application/json'});
@@ -307,23 +326,26 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
     };
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Referrer-Policy','no-referrer');
     res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     try{
       if(req.method==='GET' && req.url==='/public/finance'){
         return send(200,{finance,procurement});
       }
-      const assets=new Map([['/','desk.html'],['/desk.js','desk.js'],['/navigation.js','navigation.js'],
-        ['/styles.css','public/styles.css'],['/desk.css','desk.css'],
-        ['/fonts/inter.woff2','fonts/inter.woff2'],['/fonts/notonastaliqurdu.woff2','fonts/notonastaliqurdu.woff2']]);
+      if(req.method==='GET' && req.url==='/health'){
+        return send(200,{ready:!!one('SELECT 1 FROM routes LIMIT 1')});
+      }
       if(req.method==='GET' && assets.has(req.url)){
         const file=assets.get(req.url);
         const type=file.split('.').pop();
-        res.setHeader('Content-Type',type==='woff2'?'font/woff2':'text/'+({html:'html',css:'css',js:'javascript'})[type]+'; charset=utf-8');
-        if(type==='woff2') res.setHeader('Cache-Control','private, max-age=604800');
-        return res.end(readFileSync(new URL(file,import.meta.url)));
+        const font=type==='woff2'||type==='ttf';
+        res.setHeader('Content-Type',font?'font/'+type:'text/'+({html:'html',css:'css',js:'javascript'})[type]+'; charset=utf-8');
+        if(font) res.setHeader('Cache-Control','private, max-age=604800');
+        if(!cache.has(file)) cache.set(file,readFileSync(new URL(file,import.meta.url)));
+        return res.end(cache.get(file));
       }
       check(req.method==='POST' && /^application\/json(?:;|$)/i.test(req.headers['content-type']||''),'JSON POST required',415);
-      const auth=['/login','/register'].includes(req.url);
+      const auth=['/login','/register','/password'].includes(req.url);
       const bucket=req.socket.remoteAddress+auth;
       let limit=limits.get(bucket);
       if(!limit || clock()>=limit.until) limits.set(bucket,limit={until:clock()+60000,n:0});

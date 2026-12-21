@@ -650,36 +650,38 @@ class _CitizenPilotState extends State<CitizenPilot> {
 
   List<Widget> home(BuildContext context) {
     final theme = Theme.of(context).textTheme;
+    final federal = desk!['finance']['federal'];
+    final rows = federal['rows'] as List;
     final actions = [
       _QuickActionCard(
           icon: Icons.search,
           title: tr('Browse Projects', 'منصوبے'),
-          color: Colors.blue,
+          color: const Color(0xFF014D35),
           onTap: () => open(1, view: 'projects')),
       _QuickActionCard(
           icon: Icons.report_problem,
           title: tr('Report Issue', 'شکایت درج کریں'),
-          color: Colors.red,
+          color: const Color(0xFF014D35),
           onTap: () => open(0, report: true)),
       _QuickActionCard(
           icon: Icons.list_alt,
           title: tr('My Reports', 'میری شکایات'),
-          color: Colors.orange,
+          color: const Color(0xFF014D35),
           onTap: () => open(0, mine: true)),
       _QuickActionCard(
           icon: Icons.analytics,
           title: tr('Analytics', 'تجزیہ'),
-          color: Colors.teal,
+          color: const Color(0xFF014D35),
           onTap: () => open(1, view: 'analytics')),
       _QuickActionCard(
           icon: Icons.compare_arrows,
           title: tr('Compare', 'موازنہ'),
-          color: Colors.purple,
+          color: const Color(0xFF014D35),
           onTap: () => open(1, view: 'compare')),
       _QuickActionCard(
           icon: Icons.auto_awesome,
           title: tr('Insights', 'جائزہ'),
-          color: Colors.green,
+          color: const Color(0xFF014D35),
           onTap: () => open(1, view: 'insights'))
     ];
     return [
@@ -687,7 +689,15 @@ class _CitizenPilotState extends State<CitizenPilot> {
           style: theme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
       Text(tr('Track public spending in Peshawar',
           'پشاور میں عوامی اخراجات دیکھیں')),
-      const SizedBox(height: 20),
+      const SizedBox(height: 16),
+      if (rows.isNotEmpty)
+        _AllocationSummary(
+          allocated: rows.first['allocated'],
+          spent: rows.first['spent'],
+          period: federal['period'],
+          urdu: urdu,
+        ),
+      const SizedBox(height: 12),
       for (int i in [0, 3])
         Row(children: [
           for (final a in actions.skip(i).take(3)) Expanded(child: a)
@@ -714,6 +724,54 @@ class _CitizenPilotState extends State<CitizenPilot> {
                 trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                 onTap: () => open(1, view: 'projects', project: p['id'])))
     ];
+  }
+}
+
+class _AllocationSummary extends StatelessWidget {
+  const _AllocationSummary(
+      {required this.allocated,
+      required this.spent,
+      required this.period,
+      required this.urdu});
+  final num allocated, spent;
+  final String period;
+  final bool urdu;
+
+  String amount(num value) => 'PKR ${(value / 1e9).toStringAsFixed(2)}B';
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = allocated > 0 ? spent / allocated : null;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: const Color(0xFF014D35),
+          borderRadius: BorderRadius.circular(16)),
+      child: DefaultTextStyle(
+        style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.5),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(urdu ? 'وفاقی ترقیاتی بجٹ' : 'Federal PSDP allocation'),
+          Text(amount(allocated),
+              textDirection: TextDirection.ltr,
+              style:
+                  const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+          if (ratio != null) ...[
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+                value: ratio.clamp(0.0, 1.0).toDouble(),
+                backgroundColor: Colors.white24,
+                color: const Color(0xFFC6A15B),
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(8)),
+            const SizedBox(height: 8),
+            Text('${(100 * ratio).toStringAsFixed(1)}% · $period'),
+          ],
+          Text('${urdu ? "کل اخراجات" : "Expenditure"} · ${amount(spent)}'),
+          Text(
+              '${urdu ? "باقی مختص رقم" : "Remaining"} · ${amount(allocated - spent)}'),
+        ]),
+      ),
+    );
   }
 }
 

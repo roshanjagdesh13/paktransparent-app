@@ -1,0 +1,14 @@
+/stitch_pakistan_transparent_ui_ux_design/
+.env*
+!.env.example
+*.sqlite*
+*.db
+*.bak
+*.pem
+*.p12
+*.jks
+*.keystore
+node_modules/
+coverage/
+**/evidence/
+**/backups/

@@ -13,7 +13,8 @@ function revealTab(tab){
 navigation.querySelector('.active')?.setAttribute('aria-current','page');
 navigation.addEventListener('keydown',event=>{
   if(event.altKey||event.metaKey||event.ctrlKey||event.shiftKey) return;
-  const visible=Array.from(tabs).filter(tab=>!tab.hidden);
+  const visible=Array.from(tabs).filter(tab=>!tab.hidden)
+    .sort((a,b)=>Number(getComputedStyle(a).order)-Number(getComputedStyle(b).order));
   const index=visible.indexOf(event.target);
   if(index<0) return;
   const step=document.documentElement.dir==='rtl'?-1:1;
@@ -36,7 +37,7 @@ function node(root,tag,cls,text=''){
   return element;
 }
 function navigate(page,keepFilters=false){
-  if(['report','community','my-reports','government','audit'].includes(page)&&!data){
+  if(['profile','report','community','my-reports','government','audit'].includes(page)&&!data){
     afterLogin=page;
     page='access';
   }
@@ -44,6 +45,7 @@ function navigate(page,keepFilters=false){
   if(!data?.scope && ['government','audit'].includes(page)) page='dashboard';
   if(page==='access' && data) page='dashboard';
   currentPage=page;
+  if(page==='projects' && !keepFilters) filterProjects();
   const id=page==='my-reports'?'community':page;
   document.querySelectorAll('.tab-panel').forEach(section=>section.classList.toggle('active',section.id==='tab-'+id));
   tabs.forEach(tab=>{
@@ -181,20 +183,34 @@ function drawDashboard(records){
   const f=records.finance, total=f.federal.rows[0], projects=projectRows(records);
   const metrics=el('totals');
   metrics.replaceChildren();
+  const panel=el('allocation');
+  panel.replaceChildren();
+  const pct=total.allocated ? 100*total.spent/total.allocated : null;
+  const label=node(panel,'div','summary-label');
+  add(label,'span',translated('Federal PSDP allocation','وفاقی ترقیاتی بجٹ')+' · '+f.year);
+  if(pct!==null) add(label,'b',pct.toFixed(1)+'% '+translated('used','استعمال')).dir='ltr';
+  node(panel,'strong','amount',compact(total.allocated)).dir='ltr';
+  const bar=add(panel,'progress','');
+  bar.max=100;
+  if(pct!==null) bar.value=pct;
+  bar.setAttribute('aria-label',translated('Budget used','بجٹ کا استعمال'));
+  const balances=node(panel,'div','balances');
+  for(const [title,amount] of [[translated('Total expenditure','کل اخراجات'),total.spent],[translated('Remaining allocation','باقی مختص رقم'),total.allocated-total.spent]]){
+    const column=add(balances,'div','');
+    add(column,'span',title);
+    add(column,'strong',compact(amount)).dir='ltr';
+  }
+  add(panel,'small',f.federal.period);
   const values=[
-    ['💰','green',translated('Federal PSDP allocation','وفاقی ترقیاتی بجٹ'),compact(total.allocated),f.year],
-    ['📊','blue',translated('Actual expenditure','اصل اخراجات'),compact(total.spent),f.federal.period],
-    ['🏗️','gold',translated('Public projects','عوامی منصوبے'),f.federal.projects.length,translated('Selected Peshawar schemes','پشاور کے منتخب منصوبے')],
-    ['📢','red',translated('Citizen reports','شہری شکایات'),records.cases?.length??'—',records.cases?translated('Visible to this account','اس اکاؤنٹ کی شکایات'):translated('Sign in to view','دیکھنے کے لیے داخل ہوں')]
+    [translated('Public projects','عوامی منصوبے'),f.federal.projects.length],
+    [translated('Tender estimates','تخمینے'),records.procurement?1:0],
+    [translated('Local schemes','مقامی منصوبے'),records.schemes?.length??'—'],
+    [translated('Visible reports','شکایات'),records.cases?.length??'—']
   ];
-  for(const [icon,color,title,value,note] of values){
-    const card=node(metrics,'div','kpi-card');
-    node(card,'div','kpi-icon-wrap bg-'+color+'-light',icon);
-    const info=node(card,'div','kpi-info');
-    node(info,'span','kpi-label',title);
-    node(info,'h3','kpi-value',value).dir='ltr';
-    if(color==='blue') node(node(info,'div','progress-bar-small'),'div','progress-fill').style.width=(total.spent/total.allocated*100)+'%';
-    node(info,'span','kpi-sub',note);
+  for(const [title,value] of values){
+    const item=node(metrics,'div','kpi-card');
+    add(item,'strong',value);
+    add(item,'span',title);
   }
   const grid=el('featuredProjectsGrid');
   grid.replaceChildren();
@@ -263,6 +279,11 @@ document.addEventListener('click',e=>{
   if(!link) return;
   e.preventDefault();
   message('');
+  if(link.classList.contains('search-link')){
+    navigate('projects');
+    el('projectQuery').focus();
+    return;
+  }
   if(link.hash) jump(decodeURIComponent(link.hash.slice(1)));
   else{
     if(link.dataset.go==='access') afterLogin='dashboard';
@@ -316,3 +337,14 @@ bind(el('lookup'),'submit',e=>{
 const topbar=document.querySelector('.top-bar');
 new ResizeObserver(()=>document.documentElement.style.setProperty('--bar-height',topbar.offsetHeight+'px')).observe(topbar);
 showPublic();
+
+el('updates').onclick=()=>{
+  navigate('community');
+  if(data){
+    el('filter').value='Unread';
+    render();
+  }
+};
+
+el('accountLanguage').onclick=()=>el('langToggleBtn').click();
+el('reduceMotion').onchange=e=>document.documentElement.classList.toggle('reduce-motion',e.target.checked);

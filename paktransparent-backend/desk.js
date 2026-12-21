@@ -20,7 +20,10 @@ function reset(){
   el('exit').hidden=true;
   el('enter').hidden=false;
   el('scope').textContent='Guest';
+  el('accountAlias').textContent=el('accountRole').textContent='';
+  afterLogin='dashboard';
   el('report').reset();
+  el('changePassword').reset();
   el('search').value='';
   el('cases').replaceChildren();
   el('schemes').replaceChildren();
@@ -414,6 +417,8 @@ async function refresh(){
   el('exit').hidden=false;
   el('enter').hidden=true;
   el('scope').textContent=data.scope||(data.verified?'Verified citizen':'Citizen');
+  el('accountRole').textContent=el('scope').textContent;
+  el('accountReports').hidden=!!data.scope;
   el('intake').hidden=!!data.scope;
   if(first){
     options(el('area'),['All locations',...new Set(data.routes.map(r=>r.area))]);
@@ -474,6 +479,7 @@ bind(el('login'),'submit',async e=>{
   token=(await post('login',{name,password,code})).token;
   e.target.reset();
   await refresh();
+  el('accountAlias').textContent=name;
   navigate(data.scope?'government':afterLogin);
 });
 bind(el('report'),'submit',async e=>{
@@ -491,6 +497,12 @@ bind(el('report'),'submit',async e=>{
 bind(el('exit'),'click',async()=>{try{await post('logout');}finally{reset();}});
 bind(el('refresh'),'click',refresh);
 bind(el('refreshAudit'),'click',refresh);
+bind(el('changePassword'),'submit',async e=>{
+  await post('password',Object.fromEntries(new FormData(e.target)));
+  reset();
+  navigate('access');
+  message(translated('Password updated. Sign in again.','پاس ورڈ تبدیل ہوگیا۔ دوبارہ داخل ہوں۔'));
+});
 el('search').oninput=render;
 el('area').onchange=render;
 el('filter').onchange=()=>{

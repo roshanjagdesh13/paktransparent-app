@@ -6,6 +6,7 @@
   <title>Pakistan Transparent - Public Budget Tracker & Citizen Oversight</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/desk.css">
+  <link rel="stylesheet" href="/stitch.css">
 </head>
 <body>
   <!-- Top Accessibility & Live Notification Bar -->
@@ -43,44 +44,45 @@
     <div class="container nav-container">
       <div class="nav-scroll-wrapper">
         <button class="nav-tab active" data-tab="dashboard">
-          <span class="tab-icon">🏛️</span>
-          <span class="tab-label" data-en="Dashboard" data-ur="ڈیش بورڈ">Dashboard</span>
+          <span class="tab-icon symbol" aria-hidden="true">home</span>
+          <span class="tab-label" data-en="Home" data-ur="ڈیش بورڈ">Home</span>
         </button>
         <button class="nav-tab" data-tab="projects">
-          <span class="tab-icon">🔍</span>
-          <span class="tab-label" data-en="Explore Projects" data-ur="منصوبے تلاش کریں">Explore Projects</span>
+          <span class="tab-icon symbol" aria-hidden="true">apartment</span>
+          <span class="tab-label" data-en="Projects" data-ur="منصوبے تلاش کریں">Projects</span>
         </button>
         <button class="nav-tab" data-tab="comparison">
-          <span class="tab-icon">⚖️</span>
-          <span class="tab-label" data-en="Budget Comparison" data-ur="بجٹ موازنہ">Budget Comparison</span>
+          <span class="tab-icon symbol" aria-hidden="true">compare_arrows</span>
+          <span class="tab-label" data-en="Compare" data-ur="بجٹ موازنہ">Compare</span>
         </button>
         <button class="nav-tab" data-tab="insights">
-          <span class="tab-icon">🤖</span>
+          <span class="tab-icon symbol" aria-hidden="true">insights</span>
           <span class="tab-label" data-en="Insights" data-ur="جائزہ">Insights</span>
         </button>
         <button class="nav-tab" data-tab="analytics">
-          <span class="tab-icon">📊</span>
+          <span class="tab-icon symbol" aria-hidden="true">monitoring</span>
           <span class="tab-label" data-en="Analytics" data-ur="اعداد و شمار">Analytics</span>
         </button>
         <button class="nav-tab" data-tab="scanner">
-          <span class="tab-icon">📱</span>
+          <span class="tab-icon symbol" aria-hidden="true">qr_code_scanner</span>
           <span class="tab-label" data-en="QR Lookup" data-ur="کیو آر اسکینر">QR Lookup</span>
         </button>
         <button class="nav-tab" data-tab="report">
-          <span class="tab-icon">🚨</span>
+          <span class="tab-icon symbol" aria-hidden="true">campaign</span>
           <span class="tab-label" data-en="Report Issue" data-ur="شکایت درج کریں">Report Issue</span>
         </button>
         <button class="nav-tab" data-tab="my-reports">
-          <span class="tab-icon">📋</span>
+          <span class="tab-icon symbol" aria-hidden="true">assignment_late</span>
           <span class="tab-label" data-en="My Reports" data-ur="میری شکایات">My Reports</span>
         </button>
-        <button class="nav-tab" data-tab="community"><span class="tab-icon">📢</span><span data-en="Community" data-ur="عوام">Community</span></button>
+        <button class="nav-tab" data-tab="community"><span class="tab-icon symbol" aria-hidden="true">notifications</span><span data-en="Community" data-ur="عوام">Community</span></button>
+        <button class="nav-tab" data-tab="profile"><span class="tab-icon symbol" aria-hidden="true">person</span><span data-en="Profile" data-ur="پروفائل">Profile</span></button>
         <button hidden class="nav-tab gov-only-tab" id="govNavTab" data-tab="government">
-          <span class="tab-icon">🏢</span>
+          <span class="tab-icon symbol" aria-hidden="true">account_balance</span>
           <span class="tab-label" data-en="Gov Portal" data-ur="سرکاری پورٹل">Gov Portal</span>
         </button>
         <button hidden class="nav-tab gov-only-tab" id="auditNavTab" data-tab="audit">
-          <span class="tab-icon">📜</span>
+          <span class="tab-icon symbol" aria-hidden="true">fact_check</span>
           <span class="tab-label" data-en="Audit Trail" data-ur="آڈٹ لاگ">Audit Trail</span>
         </button>
       </div>
@@ -92,26 +94,15 @@
 
 <p id="notice" role="status"></p>
     <section id="tab-dashboard" class="tab-panel active">
-      <!-- Hero Banner -->
-      <div class="hero-card">
-        <div class="hero-text">
-          <h2 data-en="Empowering Pakistani Citizens through Radical Transparency" data-ur="شفاف پاکستان: شہریوں کے ٹیکس کے ایک ایک روپے کا مکمل حساب">Empowering Pakistani Citizens through Radical Transparency</h2>
-
-          <p data-en="Track federal and provincial development budgets, explore projects in Peshawar and follow public issues in your community." data-ur="وفاقی اور صوبائی ترقیاتی بجٹ، پشاور کے منصوبے اور اپنے علاقے کی شکایات دیکھیں۔">Track federal and provincial development budgets, explore projects in Peshawar and follow public issues in your community.</p>
-          <div class="hero-actions">
-            <button class="btn btn-primary" data-go="projects" data-en="Search All Projects" data-ur="تمام منصوبے دیکھیں">Search All Projects</button>
-            <button class="btn btn-accent" data-go="report" data-en="🚨 Report Issue" data-ur="🚨 شکایت درج کریں">🚨 Report Issue</button>
-            <button class="btn btn-outline-white" data-go="scanner" data-en="QR Lookup" data-ur="کوڈ تلاش کریں">QR Lookup</button>
-          </div>
-        </div>
+      
+      <div class="location"><span class="symbol" aria-hidden="true">location_on</span><span data-en="Peshawar Pilot" data-ur="پشاور پائلٹ">Peshawar Pilot</span>
+        <button class="symbol" aria-label="QR lookup" data-go="scanner">qr_code_scanner</button>
+        <button class="symbol" aria-label="Notifications" id="updates">notifications</button>
       </div>
-      <div id="totals" class="kpi-grid"></div>
-      <div class="alert-notice-box">
-        <div class="notice-icon">🔔</div><div class="notice-body">
-        <strong data-en="Public notice · Peshawar pilot" data-ur="عوامی اطلاع · پشاور">Public notice · Peshawar pilot</strong>
-        <p data-en="Budgets are sourced from public documents. Test reports stay on this device’s local server and are never sent to government. Use fictional details only." data-ur="بجٹ سرکاری دستاویزات سے لیا گیا ہے۔ آزمائشی شکایات حکومت کو نہیں بھیجی جاتیں۔ صرف فرضی معلومات درج کریں۔">Budgets are sourced from public documents. Test reports stay on this device’s local server and are never sent to government. Use fictional details only.</p></div>
-      </div>
-      <!-- Featured Projects Section -->
+      <button class="search-link" data-go="projects"><span class="symbol" aria-hidden="true">search</span><span data-en="Search projects, departments or IDs…" data-ur="منصوبے، محکمے یا شناختی نمبر تلاش کریں">Search projects, departments or IDs…</span></button>
+      <section id="allocation" aria-live="polite"></section>
+      <div id="totals"></div>
+      <div class="quick"><button class="shortcut" data-go="report"><span class="symbol" aria-hidden="true">campaign</span><span data-en="Report Issue" data-ur="شکایت درج کریں">Report Issue</span></button><button class="shortcut" data-go="projects"><span class="symbol" aria-hidden="true">apartment</span><span data-en="Projects" data-ur="منصوبے">Projects</span></button><button class="shortcut" data-go="comparison"><span class="symbol" aria-hidden="true">compare_arrows</span><span data-en="Compare" data-ur="موازنہ">Compare</span></button><button class="shortcut" data-go="insights"><span class="symbol" aria-hidden="true">insights</span><span data-en="Insights" data-ur="جائزہ">Insights</span></button></div>
       <div class="section-header">
         <h3 data-en="Featured Public Projects" data-ur="نمایاں عوامی ترقیاتی منصوبے">Featured Public Projects</h3>
         <button class="btn btn-sm btn-outline" data-go="projects" data-en="View All Projects →" data-ur="تمام منصوبے دیکھیں →">View All Projects →</button>
@@ -119,6 +110,7 @@
       <div class="projects-grid" id="featuredProjectsGrid">
         <div class="loading-spinner">Loading projects...</div>
       </div>
+      <p class="pilot-note" data-en="Local pilot · Use fictional details only. Reports stay on this server." data-ur="مقامی آزمائش۔ صرف فرضی معلومات درج کریں۔">Local pilot · Use fictional details only. Reports stay on this server.</p>
     </section>
 
 <section id="tab-projects" class="tab-panel"><div class="section-header"><h2>Public Development Projects Directory</h2></div><div class="filter-toolbar"><input class="form-control" id="projectQuery" type="search" placeholder="Search by project, location, department or ID" aria-label="Search projects"></div><div class="projects-grid" id="directory"></div><div id="records"></div><h2 id="work">Project monitoring</h2><div id="schemes"></div></section>
@@ -241,6 +233,23 @@
 <label>Authenticator code · officers only<input name="code" inputmode="numeric" autocomplete="one-time-code"></label>
 <button>Sign in</button><button class="secondary" value="register">Create citizen account</button><button type="button" class="btn btn-outline" data-go="analytics">Explore budgets without signing in</button></form>
 </div></section>
+<section id="tab-profile" class="tab-panel">
+  <div class="section-header"><h2 data-en="Profile" data-ur="پروفائل">Profile</h2></div>
+  <div class="card"><h3 id="accountAlias"></h3><p id="accountRole"></p>
+    <button class="btn btn-outline" id="accountReports" data-go="my-reports" data-en="My Reports" data-ur="میری شکایات">My Reports</button>
+    <button class="btn btn-outline" data-go="community" data-en="Community" data-ur="عوام">Community</button>
+  </div>
+  <div class="card"><h3 data-en="Language & Appearance" data-ur="زبان اور ظاہری شکل">Language &amp; Appearance</h3>
+    <button class="btn btn-outline" id="accountLanguage" data-en="Switch to Urdu" data-ur="انگریزی منتخب کریں">Switch to Urdu</button>
+    <label><input type="checkbox" id="reduceMotion"> <span data-en="Reduce motion" data-ur="حرکت کم کریں">Reduce motion</span></label>
+  </div>
+  <form class="card" id="changePassword">
+    <h3 data-en="Change password" data-ur="پاس ورڈ تبدیل کریں">Change password</h3>
+    <label><span data-en="Current password" data-ur="موجودہ پاس ورڈ">Current password</span><input type="password" name="current" autocomplete="current-password" minlength="12" maxlength="128" required></label>
+    <label><span data-en="New password · 12–128 characters" data-ur="نیا پاس ورڈ · ۱۲ تا ۱۲۸ حروف">New password · 12–128 characters</span><input type="password" name="next" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+    <button class="btn btn-primary" data-en="Save and sign out everywhere" data-ur="محفوظ کریں اور ہر جگہ سے خارج ہوں">Save and sign out everywhere</button>
+  </form>
+</section>
 </main>
 <dialog id="projectDetailModal" class="modal-card modal-lg" aria-labelledby="modalProjectTitle">
   <div class="modal-header">
