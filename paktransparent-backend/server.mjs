@@ -16,14 +16,13 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = process.env.PORT || 3000;
-const DB_FILE = path.join(__dirname, 'data', 'db.json');
+const PAGINATION_ERROR = 'page must be a positive safe integer and limit must be an integer from 1 to 100.';
+const DB_FILE = process.env.PAKTRANSPARENT_DB_FILE || path.join(__dirname, 'data', 'db.json');
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
 const JWT_SECRET = process.env.JWT_SECRET || 'pak_transparent_secure_jwt_secret_2024';
 
 // Ensure data and upload directories exist
-if (!fs.existsSync(path.join(__dirname, 'data'))) {
-  fs.mkdirSync(path.join(__dirname, 'data'), { recursive: true });
-}
+fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
 if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
@@ -495,8 +494,14 @@ export async function handleRequest(req, res) {
     // ─── Projects Endpoints ─────────────────────────────────────────────────
 
     if (pathname === '/api/projects' && req.method === 'GET') {
-      const page = parseInt(url.searchParams.get('page') || '1', 10);
-      const limit = parseInt(url.searchParams.get('limit') || '20', 10);
+      const pagination = parsePagination(url.searchParams);
+      if (!pagination) {
+        sendJson(res, 400, {
+          success: false,
+          error: PAGINATION_ERROR,
+        });
+        return;
+      }
       const search = url.searchParams.get('search')?.toLowerCase();
       const province = url.searchParams.get('province');
       const category = url.searchParams.get('category');
@@ -515,23 +520,7 @@ export async function handleRequest(req, res) {
       if (category) filtered = filtered.filter((p) => p.category === category);
       if (status) filtered = filtered.filter((p) => p.status === status);
 
-      const total = filtered.length;
-      const totalPages = Math.ceil(total / limit) || 1;
-      const startIndex = (page - 1) * limit;
-      const paginated = filtered.slice(startIndex, startIndex + limit);
-
-      sendJson(res, 200, {
-        success: true,
-        data: paginated,
-        pagination: {
-          page,
-          limit,
-          total,
-          totalPages,
-          hasNext: page < totalPages,
-          hasPrevious: page > 1,
-        },
-      });
+      sendJson(res, 200, { success: true, ...paginate(filtered, pagination) });
       return;
     }
 
@@ -585,8 +574,14 @@ export async function handleRequest(req, res) {
     // ─── Citizen Reports Endpoints ──────────────────────────────────────────
 
     if (pathname === '/api/reports' && req.method === 'GET') {
-      const page = parseInt(url.searchParams.get('page') || '1', 10);
-      const limit = parseInt(url.searchParams.get('limit') || '20', 10);
+      const pagination = parsePagination(url.searchParams);
+      if (!pagination) {
+        sendJson(res, 400, {
+          success: false,
+          error: PAGINATION_ERROR,
+        });
+        return;
+      }
       const status = url.searchParams.get('status');
       const category = url.searchParams.get('category');
       const projectId = url.searchParams.get('projectId');
@@ -596,15 +591,7 @@ export async function handleRequest(req, res) {
       if (category) filtered = filtered.filter((r) => r.category === category);
       if (projectId) filtered = filtered.filter((r) => r.projectId === projectId);
 
-      const total = filtered.length;
-      const totalPages = Math.ceil(total / limit) || 1;
-      const startIndex = (page - 1) * limit;
-
-      sendJson(res, 200, {
-        success: true,
-        data: filtered.slice(startIndex, startIndex + limit),
-        pagination: { page, limit, total, totalPages, hasNext: page < totalPages, hasPrevious: page > 1 },
-      });
+      sendJson(res, 200, { success: true, ...paginate(filtered, pagination) });
       return;
     }
 
@@ -654,28 +641,37 @@ export async function handleRequest(req, res) {
     }
 
     if (pathname === '/api/reports/my' && req.method === 'GET') {
-      sendJson(res, 200, {
-        success: true,
-        data: db.reports,
-        pagination: { page: 1, limit: 50, total: db.reports.length, totalPages: 1 },
-      });
+      if (!authUser) {
+        sendJson(res, 401, { success: false, error: 'Unauthorized' });
+        return;
+      }
+
+      const pagination = parsePagination(url.searchParams);
+      if (!pagination) {
+        sendJson(res, 400, { success: false, error: PAGINATION_ERROR });
+        return;
+      }
+
+      const ownReports = db.reports.filter((report) => report.citizenId === authUser.id);
+      sendJson(res, 200, { success: true, ...paginate(ownReports, pagination) });
       return;
     }
 
     // ─── Analytics Endpoint ─────────────────────────────────────────────────
 
     if (pathname === '/api/analytics' && req.method === 'GET') {
-      const totalBudget = db.projects.reduce((acc, p) => acc + (p.budget || 0), 0);
-      const totalSpent = db.projects.reduce((acc, p) => acc + (p.spent || 0), 0);
-      const activeProjects = db.projects.filter(p => p.status === 'in_progress' || p.status === 'approved').length;
-      const completedProjects = db.projects.filter(p => p.status === 'completed').length;
+      const projects = db.projects.map(normalizeProject);
+      const totalBudget = projects.reduce((acc, p) => acc + (p.budget || 0), 0);
+      const totalSpent = projects.reduce((acc, p) => acc + (p.spent || 0), 0);
+      const activeProjects = projects.filter(p => p.status === 'in_progress' || p.status === 'approved').length;
+      const completedProjects = projects.filter(p => p.status === 'completed').length;
       const totalReports = db.reports.length;
       const resolvedReports = db.reports.filter(r => r.status === 'resolved').length;
       const spendingRate = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
 
       // Group by province
       const byProvince = {};
-      for (const p of db.projects) {
+      for (const p of projects) {
         const prov = p.province || 'federal';
         if (!byProvince[prov]) byProvince[prov] = { count: 0, budget: 0, spent: 0 };
         byProvince[prov].count++;
@@ -685,7 +681,7 @@ export async function handleRequest(req, res) {
 
       // Group by sector
       const bySector = {};
-      for (const p of db.projects) {
+      for (const p of projects) {
         const sec = p.sector || 'infrastructure';
         if (!bySector[sec]) bySector[sec] = { count: 0, budget: 0, spent: 0 };
         bySector[sec].count++;
@@ -695,7 +691,7 @@ export async function handleRequest(req, res) {
 
       // Risk breakdown
       const riskBreakdown = { low: 0, medium: 0, high: 0 };
-      for (const p of db.projects) {
+      for (const p of projects) {
         const risk = p.riskLevel || 'low';
         riskBreakdown[risk] = (riskBreakdown[risk] || 0) + 1;
       }
@@ -721,8 +717,8 @@ export async function handleRequest(req, res) {
     // ─── Budget Comparison Endpoint ──────────────────────────────────────────
 
     if (pathname === '/api/budget/comparison' && req.method === 'GET') {
-      const comparison = db.projects.map(p => {
-        const progress = p.progress !== undefined ? p.progress : Math.min(100, Math.round((p.spent / p.budget) * 100));
+      const comparison = db.projects.map(normalizeProject).map(p => {
+        const progress = p.progress;
         const variance = p.spent - (p.budget * (progress / 100));
         return {
           id: p.id,
@@ -851,6 +847,28 @@ function parseJsonBody(req) {
     });
     req.on('error', reject);
   });
+}
+
+function parsePagination(params) {
+  const rawPage = params.get('page') ?? '1';
+  const rawLimit = params.get('limit') ?? '20';
+  const page = Number(rawPage);
+  const limit = Number(rawLimit);
+  if (!/^\d+$/.test(rawPage) || !Number.isSafeInteger(page) || page < 1 ||
+      !/^\d+$/.test(rawLimit) || limit < 1 || limit > 100) {
+    return null;
+  }
+  return { page, limit };
+}
+
+function paginate(items, { page, limit }) {
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const startIndex = page <= totalPages ? (page - 1) * limit : total;
+  return {
+    data: items.slice(startIndex, startIndex + limit),
+    pagination: { page, limit, total, totalPages, hasNext: page < totalPages, hasPrevious: page > 1 },
+  };
 }
 
 function sendJson(res, status, data) {

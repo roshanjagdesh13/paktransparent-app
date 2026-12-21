@@ -26,7 +26,6 @@
   "dependencies": {
     "crypto-js": "^4.2.0",
     "date-fns": "^2.30.0",
-    "zod": "^3.22.4",
     "zustand": "^4.5.0"
   },
   "devDependencies": {
