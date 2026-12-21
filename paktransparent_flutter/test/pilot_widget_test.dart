@@ -5,8 +5,48 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paktransparent/pilot.dart';
 import 'package:paktransparent/pilot_explorer.dart';
+import 'package:paktransparent/scan_project.dart';
 
 void main() {
+  testWidgets('Manual scanner accepts only a listed project', (tester) async {
+    String? selected;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: Builder(builder: (context) {
+      return TextButton(
+          onPressed: () async {
+            selected = await Navigator.push<String>(
+                context,
+                MaterialPageRoute(
+                    builder: (_) =>
+                        const ScanProject(ids: ['ABC-12'], urdu: false)));
+          },
+          child: const Text('Scan'));
+    }))));
+    await tester.tap(find.text('Scan'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'unknown');
+    await tester.tap(find.text('Find project'));
+    await tester.pumpAndSettle();
+    expect(find.text('No matching project ID'), findsOneWidget);
+    expect(selected, isNull);
+    await tester.enterText(find.byType(TextField), ' abc-12 ');
+    await tester.tap(find.text('Find project'));
+    await tester.pumpAndSettle();
+    expect(selected, 'ABC-12');
+  });
+  testWidgets('Bundled public budget runs without a server', (tester) async {
+    await tester
+        .pumpWidget(const MaterialApp(home: OfflineBudget(urdu: false)));
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)));
+    await tester.pumpAndSettle();
+    expect(find.text('Public Projects'), findsOneWidget);
+    expect(find.textContaining('Northern Bypass'), findsOneWidget);
+    await tester.tap(find.text('Compare'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('November'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Guide returns to login, recovery requires the local code',
       (tester) async {
     await tester.pumpWidget(const CitizenPilot());

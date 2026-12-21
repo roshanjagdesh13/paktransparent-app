@@ -41,6 +41,11 @@ try {
     await p.click('#cancelRegister');
     await p.click('[data-go="recover"]');
     await capture('09');
+    await p.fill('#recover [name=name]','example');
+    await p.fill('#recover [name=code]','0'.repeat(32));
+    await p.click('#recover .btn-primary');
+    await capture('10');
+    await p.click('#resetPassword [data-go=recover]');
     await p.click('#recover [data-go="access"]');
   }
   const click=text=>p.locator('main').getByRole('button',{name:text,exact:true}).click();
@@ -56,7 +61,7 @@ try {
     ['finance','Finance · '+owner],['audit','Audit · '+owner]]){
     await app.register(name,password,scope,secret);
     if(name==='neighbor') app.verify(name);
-    await p.click('#enter');
+    if(!await p.locator('#tab-access').isVisible()) await p.click('#enter');
     await p.fill('#login [name=name]',name);
     await p.fill('#login [name=password]',password);
     if(scope){
@@ -78,6 +83,47 @@ try {
       await submit('Submit report');
       await p.waitForSelector('#cases .badge');
       await capture('19');
+      if(process.env.PT_SCREENSHOTS){
+        await p.locator('#cases .badge').first().evaluate(x=>x.scrollIntoView());
+        await capture('20');
+        await tab('profile');
+        await p.locator('#accountLanguage').evaluate(x=>x.scrollIntoView());
+        await capture('27');
+        await p.locator('#requestAccess').evaluate(x=>x.scrollIntoView());
+        await capture('07');
+        await tab('dashboard');
+        await p.click('#featuredProjectsGrid button');
+        await capture('14');
+        await p.keyboard.press('Escape');
+        await tab('projects');
+        await p.click('#showDocuments');
+        await capture('16');
+        await p.keyboard.press('Escape');
+        await p.click('#showFilters');
+        await capture('13');
+        await p.fill('#projectFilters [name=min]','999999999999');
+        await p.click('#projectFilters .btn-primary');
+        await p.waitForSelector('#directory :text("No projects match")');
+        await capture('43');
+        await p.click('#showFilters');
+        await p.fill('#projectFilters [name=min]','');
+        await p.click('#projectFilters .btn-primary');
+        await tab('scanner');
+        await p.fill('#projectCode','unknown');
+        await p.click('#lookup .btn-primary');
+        await p.locator('#notice').evaluate(x=>x.scrollIntoView());
+        await capture('44');
+        await p.context().setOffline(true);
+        await p.waitForSelector('#offline');
+        await p.locator('#offline').evaluate(x=>x.scrollIntoView());
+        assert.ok(await p.locator('#offline').evaluate(x=>getComputedStyle(x).color!==getComputedStyle(x).backgroundColor));
+        await capture('42');
+        await p.context().setOffline(false);
+      }
+      await tab('dashboard');
+      await p.click('[data-go=map]');
+      await p.waitForSelector('#projectMap button');
+      await capture('15');
       await tab('dashboard');
       await p.click('#updates');
       await p.waitForSelector('#updateFeed article');
@@ -126,6 +172,8 @@ try {
       await submit('Confirm jurisdiction');
     }
     if(name==='works'){
+      await p.setViewportSize({width:390,height:884});
+      await capture('36');
       await submit('Assign to me');
       await submit('Publish local update');
       await p.fill('#cases textarea','Test decision note');
@@ -147,10 +195,21 @@ try {
       await capture('31e');
       await submit('Submit proposal');
       await p.waitForSelector('#proposalDesk article:has-text("Sample road")');
+      if(process.env.PT_SCREENSHOTS){
+        await p.locator('#proposalDesk').evaluate(x=>x.scrollIntoView());
+        await capture('30');
+        await p.click('#proposalDesk article summary');
+        await capture('32');
+        await p.click('#proposalDesk > details > summary');
+        await capture('38');
+        await p.click('#proposalDesk > details details summary');
+        await capture('39');
+      }
     }
     if(name==='audit'){
       await tab('government');
       await p.setViewportSize({width:390,height:884});
+      await p.locator('#proposalDesk select').scrollIntoViewIfNeeded();
       await capture('34');
       await p.selectOption('#proposalDesk select','Approved');
       await p.fill('#proposalDesk textarea','Review complete');
@@ -161,6 +220,7 @@ try {
     const inputs=p.locator('#schemes form input');
     if(['engineer','builder','works'].includes(name)){
       await inputs.first().fill('45');
+      if(name==='works')await capture('33');
       await inputs.last().fill('Measurement 123');
       await submit(name==='engineer'?'Save inspection':'Record reported progress');
     }

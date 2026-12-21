@@ -373,6 +373,7 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
       if(req.method==='GET' && req.url==='/public/finance'){
         return send(200,{finance,procurement});
       }
+      if(req.method==='GET' && req.url==='/public/region')return send(200,region);
       if(req.method==='GET' && req.url==='/health'){
         return send(200,{ready:!!one('SELECT 1 FROM routes LIMIT 1')});
       }

@@ -34,6 +34,8 @@ function reset(){
   el('schemes').replaceChildren();
   el('budget').replaceChildren();
   el('map').replaceChildren();
+  el('mapResults').replaceChildren();
+  el('projectMap').replaceChildren();
   el('queue').replaceChildren();
   el('proposalDesk').replaceChildren();
   el('metrics').replaceChildren();

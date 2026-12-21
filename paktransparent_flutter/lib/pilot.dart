@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import 'pilot_explorer.dart';
 import 'proposal_desk.dart';
 import 'guide.dart';
+import 'scan_project.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'account_form.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -360,11 +362,19 @@ class _CitizenPilotState extends State<CitizenPilot> {
             Text(
                 '${c["affected"]} ${tr("also affected", "مزید متاثرہ افراد")}'),
             Wrap(children: [
-              TextButton(
-                  onPressed: () => toggle(c, 'follow', !c['following']),
-                  child: Text(c['following']
-                      ? tr('Unfollow', 'پیروی ختم کریں')
-                      : tr('Follow', 'پیروی کریں'))),
+              if (c['canClaim'] == true)
+                TextButton(
+                    onPressed: () => run(() async {
+                          await post('task', {'id': c['id'], 'claim': true});
+                          await refresh();
+                        }),
+                    child: Text(tr('Assign to me', 'مجھے تفویض کریں'))),
+              if (desk!['scope'] == null)
+                TextButton(
+                    onPressed: () => toggle(c, 'follow', !c['following']),
+                    child: Text(c['following']
+                        ? tr('Unfollow', 'پیروی ختم کریں')
+                        : tr('Follow', 'پیروی کریں'))),
               if (c['canConfirm'])
                 TextButton(
                     onPressed: () => toggle(c, 'affected', !c['alsoAffected']),
@@ -522,7 +532,30 @@ class _CitizenPilotState extends State<CitizenPilot> {
                                   value: urdu,
                                   onChanged: (value) =>
                                       setState(() => urdu = value)),
-                            ] else if (page == 3 && desk!['scope'] != null)
+                            ] else if (page == 3 && desk!['scope'] != null) ...[
+                              Wrap(children: [
+                                TextButton(
+                                    onPressed: () => open(0),
+                                    child: Text(tr('Reports inbox', 'شکایات'))),
+                                TextButton(
+                                    onPressed: () => open(1, view: 'analytics'),
+                                    child: Text(tr(
+                                        'Financial analytics', 'مالی جائزہ'))),
+                                TextButton(
+                                    onPressed: () => open(1, view: 'projects'),
+                                    child: Text(tr('Progress', 'پیش رفت'))),
+                              ]),
+                              ExpansionTile(
+                                  title: Text(tr('Official Audit Trail',
+                                      'سرکاری آڈٹ لاگ')),
+                                  children: [
+                                    for (final c in desk!['cases'])
+                                      for (final event in c['history'])
+                                        ListTile(
+                                            title: Text(event['action']),
+                                            subtitle: Text(
+                                                '${c["id"]} · ${date(event["at"])}'))
+                                  ]),
                               ProposalDesk(
                                   desk: desk!,
                                   urdu: urdu,
@@ -542,14 +575,18 @@ class _CitizenPilotState extends State<CitizenPilot> {
                                       rethrow;
                                     }
                                   })
-                            else if (page == 3)
+                            ] else if (page == 3)
                               ...home(context)
                             else if (page == 1)
                               PublicExplorer(
                                   desk: desk!,
                                   urdu: urdu,
                                   section: section,
-                                  selectedProject: selectedProject)
+                                  selectedProject: selectedProject,
+                                  saveProgress: (body) => run(() async {
+                                        await post('progress', body);
+                                        await refresh();
+                                      }))
                             else if (page == 2) ...[
                               if (visible.isEmpty)
                                 Text(tr('No unread updates',
@@ -710,7 +747,13 @@ class _CitizenPilotState extends State<CitizenPilot> {
       Text(tr('Pakistan Public Budget Tracker', 'پاکستان کا عوامی بجٹ'),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 14, color: Colors.grey)),
-      const SizedBox(height: 32),
+      TextButton.icon(
+          icon: const Icon(Icons.offline_bolt_outlined),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => OfflineBudget(urdu: urdu))),
+          label:
+              Text(tr('Explore public budgets offline', 'آف لائن بجٹ دیکھیں'))),
+      const SizedBox(height: 12),
       SegmentedButton<bool>(
           showSelectedIcon: false,
           segments: [
@@ -826,6 +869,27 @@ class _CitizenPilotState extends State<CitizenPilot> {
           onTap: () => open(1, view: 'insights'))
     ];
     return [
+      Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: IconButton(
+              tooltip: tr('Scan project', 'منصوبے کا کوڈ'),
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: () async {
+                final session = token;
+                final id = await Navigator.push<String>(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => ScanProject(urdu: urdu, ids: [
+                              for (final p in desk!['finance']['federal']
+                                  ['projects'])
+                                p['id'],
+                              if (desk!['procurement'] != null)
+                                desk!['procurement']['id'],
+                              for (final s in desk!['schemes']) s['id']
+                            ])));
+                if (mounted && session == token && id != null)
+                  open(1, view: 'projects', project: id);
+              })),
       Text(tr('Welcome, ', 'خوش آمدید، ') + alias.text,
           style: theme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
       Text(tr('Track public spending in Peshawar',
@@ -865,6 +929,82 @@ class _CitizenPilotState extends State<CitizenPilot> {
                 trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                 onTap: () => open(1, view: 'projects', project: p['id'])))
     ];
+  }
+}
+
+class OfflineBudget extends StatefulWidget {
+  const OfflineBudget({super.key, required this.urdu});
+  final bool urdu;
+  @override
+  State<OfflineBudget> createState() => _OfflineBudgetState();
+}
+
+class _OfflineBudgetState extends State<OfflineBudget> {
+  final snapshot = rootBundle
+      .loadString('assets/public.json')
+      .then((s) => jsonDecode(s) as JsonMap);
+  int index = 0;
+  @override
+  Widget build(BuildContext context) {
+    final labels = widget.urdu
+        ? ['منصوبے', 'بجٹ', 'موازنہ']
+        : ['Projects', 'Budget', 'Compare'];
+    return Scaffold(
+        appBar: AppBar(
+            title:
+                Text(widget.urdu ? 'آف لائن بجٹ' : 'Offline public records')),
+        bottomNavigationBar: NavigationBar(
+            selectedIndex: index,
+            onDestinationSelected: (v) => setState(() => index = v),
+            destinations: [
+              for (int i = 0; i < 3; i++)
+                NavigationDestination(
+                    icon: Icon([
+                      Icons.apartment,
+                      Icons.analytics_outlined,
+                      Icons.compare_arrows
+                    ][i]),
+                    label: labels[i])
+            ]),
+        body: FutureBuilder<JsonMap>(
+            future: snapshot,
+            builder: (context, result) {
+              if (result.hasError)
+                return const Center(child: Text('Public records unavailable.'));
+              if (!result.hasData)
+                return const Center(child: CircularProgressIndicator());
+              final data = result.data!,
+                  federal = data['finance']['federal'],
+                  total = federal['rows'][0];
+              return SingleChildScrollView(
+                  key: ValueKey(index),
+                  padding: const EdgeInsets.all(16),
+                  child: Center(
+                      child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 760),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(widget.urdu
+                                    ? 'محفوظ شدہ ریکارڈ · تازہ معلومات کے لیے سرور درکار ہے'
+                                    : 'Bundled snapshot · Sign in to the server for live updates'),
+                                const SizedBox(height: 12),
+                                _AllocationSummary(
+                                    allocated: total['allocated'],
+                                    spent: total['spent'],
+                                    period: federal['period'],
+                                    urdu: widget.urdu),
+                                const SizedBox(height: 20),
+                                PublicExplorer(
+                                    desk: data,
+                                    urdu: widget.urdu,
+                                    section: [
+                                      'projects',
+                                      'analytics',
+                                      'compare'
+                                    ][index])
+                              ]))));
+            }));
   }
 }
 

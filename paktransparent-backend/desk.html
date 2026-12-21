@@ -114,7 +114,7 @@
       <button class="search-link" data-go="projects"><span class="symbol" aria-hidden="true">search</span><span data-en="Search projects, departments or IDs…" data-ur="منصوبے، محکمے یا شناختی نمبر تلاش کریں">Search projects, departments or IDs…</span></button>
       <section id="allocation" aria-live="polite"></section>
       <div id="totals"></div>
-      <div class="quick"><button class="shortcut" data-go="report"><span class="symbol" aria-hidden="true">campaign</span><span data-en="Report Issue" data-ur="شکایت درج کریں">Report Issue</span></button><button class="shortcut" data-go="projects"><span class="symbol" aria-hidden="true">apartment</span><span data-en="Projects" data-ur="منصوبے">Projects</span></button><button class="shortcut" data-go="comparison"><span class="symbol" aria-hidden="true">compare_arrows</span><span data-en="Compare" data-ur="موازنہ">Compare</span></button><button class="shortcut" data-go="insights"><span class="symbol" aria-hidden="true">insights</span><span data-en="Insights" data-ur="جائزہ">Insights</span></button></div>
+      <div class="quick"><button class="shortcut" data-go="report"><span class="symbol" aria-hidden="true">campaign</span><span data-en="Report Issue" data-ur="شکایت درج کریں">Report Issue</span></button><button class="shortcut" data-go="map"><span class="symbol" aria-hidden="true">location_on</span><span data-en="Project Map" data-ur="نقشہ">Project Map</span></button><button class="shortcut" data-go="comparison"><span class="symbol" aria-hidden="true">compare_arrows</span><span data-en="Compare" data-ur="موازنہ">Compare</span></button><button class="shortcut" data-go="insights"><span class="symbol" aria-hidden="true">insights</span><span data-en="Insights" data-ur="جائزہ">Insights</span></button></div>
       <div class="section-header">
         <h3 data-en="Featured Public Projects" data-ur="نمایاں عوامی ترقیاتی منصوبے">Featured Public Projects</h3>
         <button class="btn btn-sm btn-outline" data-go="projects" data-en="View All Projects →" data-ur="تمام منصوبے دیکھیں →">View All Projects →</button>
@@ -126,9 +126,19 @@
       <button id="openGuide" class="btn btn-outline" data-en="How it works" data-ur="رہنمائی">How it works</button>
     </section>
 
+<section id="tab-map" class="tab-panel">
+  <div class="section-header">
+    <h2 data-en="Peshawar Project Map" data-ur="پشاور منصوبوں کا نقشہ">Peshawar Project Map</h2>
+    <button class="btn btn-outline" data-go="projects" data-en="List" data-ur="فہرست">List</button>
+  </div>
+  <p data-en="Locality markers only. Projects without a matching area are listed separately." data-ur="صرف علاقے دکھائے گئے ہیں۔ باقی منصوبوں کی فہرست نیچے ہے۔">Locality markers only. Projects without a matching area are listed separately.</p>
+  <div id="projectMap"></div>
+  <div id="mapResults"></div>
+</section>
 <section id="tab-projects" class="tab-panel">
   <div class="section-header">
     <div><h2 data-en="Public Projects" data-ur="عوامی منصوبے">Public Projects</h2><p id="resultCount" aria-live="polite"></p></div>
+    <button class="btn btn-outline" data-go="map" data-en="Map" data-ur="نقشہ">Map</button>
     <button class="btn btn-outline" id="showDocuments" data-en="Public Documents" data-ur="عوامی دستاویزات">Public Documents</button>
   </div>
   <div class="tools">
@@ -178,7 +188,7 @@
   <div id="budget"></div>
 </section>
 <section id="tab-scanner" class="tab-panel">
-  <div class="section-header"><h2 data-en="On-Site Project QR Lookup" data-ur="منصوبے کا کیو آر کوڈ تلاش کریں">On-Site Project QR Lookup</h2></div>
+  <div class="section-header"><h2 data-en="Scan Project Board QR" data-ur="منصوبے کا کیو آر کوڈ تلاش کریں">Scan Project Board QR</h2></div>
   <div class="qr-scanner-layout">
     <div class="scanner-viewfinder-card">
       <div class="viewfinder-box">

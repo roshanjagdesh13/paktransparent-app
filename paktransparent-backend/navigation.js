@@ -51,6 +51,7 @@ function navigate(page,keepFilters=false){
   if(page!=='register')el('register').reset();
   el('receipt').hidden=true;
   currentPage=page;
+  if(page==='map') loadProjectMap();
   if(page==='projects' && !keepFilters) filterProjects();
   const id=page==='my-reports'?'community':page;
   document.querySelectorAll('.tab-panel').forEach(section=>section.classList.toggle('active',section.id==='tab-'+id));
@@ -238,8 +239,47 @@ function chart(id,period,rows,key,total){
   }
   add(root,'small',period+' · '+money(total));
 }
+let mapRegion;
+async function loadProjectMap(){
+  const root=el('projectMap'),list=el('mapResults');
+  root.replaceChildren();
+  list.replaceChildren();
+  if(!published)return;
+  try{
+    if(!mapRegion){
+      const response=await fetch('/public/region');
+      if(!response.ok)throw Error();
+      mapRegion=await response.json();
+    }
+    if(currentPage!=='map')return;
+    const projects=projectRows(published);
+    const areas=new Set(mapRegion.anchors.map(a=>a[0]));
+    const view=(name)=>{
+      list.replaceChildren();
+      const rows=projects.filter(p=>name?p.area===name:!areas.has(p.area));
+      add(list,'h3',name||translated('Without locality coordinates','مقام کی تفصیل موجود نہیں'));
+      if(!rows.length)add(list,'p',translated('No matching projects.','کوئی منصوبہ نہیں ملا۔'));
+      for(const p of rows){
+        const open=node(list,'button','btn btn-outline',p.title);
+        open.onclick=()=>jump(p.target);
+      }
+      if(name)add(list,'button',translated('Other locations','دیگر مقامات')).onclick=()=>view(null);
+    };
+    root.replaceChildren();
+    for(const [name,lat,lon] of mapRegion.anchors){
+      const marker=add(root,'button',name+' · '+projects.filter(p=>p.area===name).length);
+      marker.style.left=((lon-71.425)/0.29*100)+'%';
+      marker.style.top=((34.15-lat)/0.23*100)+'%';
+      marker.onclick=()=>view(name);
+    }
+    view(null);
+  }catch{
+    add(root,'button',translated('Retry map','دوبارہ کوشش')).onclick=loadProjectMap;
+  }
+}
 function drawDashboard(records){
   published=records;
+  if(currentPage==='map') loadProjectMap();
   el('work').hidden=!records.schemes;
   const f=records.finance, total=f.federal.rows[0], projects=projectRows(records);
   const metrics=el('totals');

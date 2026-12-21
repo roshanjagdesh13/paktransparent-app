@@ -10,7 +10,9 @@ class PublicExplorer extends StatefulWidget {
       required this.desk,
       required this.urdu,
       this.section = "all",
+      this.saveProgress,
       this.selectedProject});
+  final Future<void> Function(JsonMap body)? saveProgress;
   final String section;
   final String? selectedProject;
   final JsonMap desk;
@@ -196,6 +198,26 @@ class _PublicExplorerState extends State<PublicExplorer> {
       if (catalogue) ...[
         Text(t('Public Projects', 'عوامی منصوبے'),
             style: Theme.of(context).textTheme.headlineSmall),
+        if (desk['region'] != null)
+          ExpansionTile(
+              leading: const Icon(Icons.map_outlined),
+              title: Text(t('Peshawar Project Map', 'پشاور منصوبوں کا نقشہ')),
+              children: [
+                Text(t(
+                    'Locality markers only. Records without a matching location are listed below.',
+                    'صرف علاقے دکھائے گئے ہیں۔')),
+                LocalityMap(
+                    desk: desk,
+                    projects: [
+                      ...entries,
+                      if (tender != null) tender,
+                      for (final s in local) s['data']
+                    ],
+                    select: (name) => setState(() {
+                          search.text = name;
+                          query = name.toLowerCase();
+                        }))
+              ]),
         TextField(
             controller: search,
             onChanged: (s) => setState(() => query = s.trim().toLowerCase()),
@@ -283,7 +305,9 @@ class _PublicExplorerState extends State<PublicExplorer> {
         Card(child: branch(rows, rows.first)),
         source(context, f['source']),
       ],
-      if (projects && selectedProject == null && showTender)
+      if (projects &&
+          showTender &&
+          (selectedProject == null || tender['id'] == selectedProject))
         Card(
             child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -305,12 +329,16 @@ class _PublicExplorerState extends State<PublicExplorer> {
                 ))),
       if (section == 'all' ||
           section == 'insights' ||
-          (projects && selectedProject == null)) ...[
+          (projects &&
+              (selectedProject == null ||
+                  schemes.any((s) => s['id'] == selectedProject)))) ...[
         Text(t('Project monitoring', 'منصوبوں کی نگرانی'),
             style: Theme.of(context).textTheme.headlineSmall),
         if (desk['schemes'].isEmpty)
           Text(t('No measurements supplied.', 'پیمائش دستیاب نہیں۔')),
-        for (final scheme in schemes) project(context, scheme),
+        for (final scheme in schemes)
+          if (selectedProject == null || scheme['id'] == selectedProject)
+            project(context, scheme),
       ],
     ]);
   }
@@ -342,17 +370,83 @@ class _PublicExplorerState extends State<PublicExplorer> {
     });
   }
 
+  Future<void> progress(BuildContext context, dynamic scheme) async {
+    final key = GlobalKey<FormState>();
+    double? percent;
+    String document = '';
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+                title: Text(t('Update progress', 'پیش رفت درج کریں')),
+                scrollable: true,
+                content: Form(
+                    key: key,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(scheme['data']['title']),
+                      TextFormField(
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          decoration: InputDecoration(
+                              labelText: t('Updated %', 'تکمیل کا فیصد')),
+                          validator: (value) {
+                            percent = double.tryParse(value ?? '');
+                            return percent != null &&
+                                    percent!.isFinite &&
+                                    percent! >= 0 &&
+                                    percent! <= 100
+                                ? null
+                                : '0–100';
+                          }),
+                      TextFormField(
+                          maxLength: 120,
+                          decoration: InputDecoration(
+                              labelText: t('Public reference', 'عوامی حوالہ')),
+                          onChanged: (v) => document = v.trim(),
+                          validator: (_) => document.length >= 5
+                              ? null
+                              : t('Use at least 5 characters',
+                                  'کم از کم ۵ حروف')),
+                      Text(t('Reported progress is unverified.',
+                          'درج شدہ پیش رفت کی تصدیق نہیں ہوئی۔'))
+                    ])),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(dialog),
+                      child: Text(t('Cancel', 'منسوخ'))),
+                  FilledButton(
+                      onPressed: () {
+                        if (key.currentState!.validate())
+                          Navigator.pop(dialog, true);
+                      },
+                      child: Text(t('Submit', 'جمع کریں')))
+                ]));
+    if (ok == true && mounted)
+      await widget.saveProgress!({
+        'id': scheme['id'],
+        'document': document,
+        'percent': percent,
+        'seq': (scheme['reports'] as List)
+            .where((r) => r['source'] == scheme['reportAs'])
+            .length
+      });
+  }
+
   Widget project(BuildContext context, dynamic scheme) {
     final p = scheme['data'];
     return Card(
         child: ExpansionTile(
       title: Text(p['title']),
+      initiallyExpanded: selectedProject != null,
       subtitle: Text('${scheme["id"]} · ${p["origin"]}'),
       childrenPadding: const EdgeInsets.all(16),
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('${p["year"]} · ${p["fund"]} · ${scheme["owner"]}'),
         Text(p['source']),
+        if (scheme['reportAs'] != null && widget.saveProgress != null)
+          OutlinedButton(
+              onPressed: () => progress(context, scheme),
+              child: Text(t('Update progress', 'پیش رفت درج کریں'))),
         for (final statement in scheme['ledger']['accepted'])
           Text(
               '${statement["document"]} · ${t("Recorded spend", "درج شدہ خرچ")} · ${cash(statement["balances"]["spent"])}'),
@@ -388,7 +482,9 @@ class _PublicExplorerState extends State<PublicExplorer> {
 }
 
 class LocalityMap extends StatelessWidget {
-  const LocalityMap({super.key, required this.desk, required this.select});
+  const LocalityMap(
+      {super.key, required this.desk, required this.select, this.projects});
+  final List? projects;
   final JsonMap desk;
   final ValueChanged<String> select;
   @override
@@ -409,7 +505,7 @@ class LocalityMap extends StatelessWidget {
                   child: FilledButton.tonal(
                     onPressed: () => select(a[0]),
                     child: Text(
-                        '${a[0]} · ${(desk["cases"] as List).where((c) => !c["private"] && c["area"] == a[0]).length}'),
+                        '${a[0]} · ${projects == null ? (desk["cases"] as List).where((c) => !c["private"] && c["area"] == a[0]).length : projects!.where((p) => p["area"] == a[0]).length}'),
                   ),
                 ),
             ]),

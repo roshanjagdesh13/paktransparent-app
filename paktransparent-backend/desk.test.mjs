@@ -67,6 +67,11 @@ test('original dashboard, public records, citizen intake and session cleanup',as
   assert.ok(q('#documents').open);
   assert.ok(q('#sources a').href.startsWith('https://'));
   q('#closeDocs').click();
+  q('#tab-projects [data-go=map]').click();
+  await until(()=>q('#projectMap button'));
+  assert.ok(q('#mapResults button'));
+  q('#projectMap button').click();
+  assert.match(q('#mapResults').textContent,/Peshawar City/);
   q('[data-tab="scanner"]').click();
   q('#examples button').click();
   assert.ok(q('#projectDetailModal').open);
