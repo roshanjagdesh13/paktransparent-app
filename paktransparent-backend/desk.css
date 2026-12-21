@@ -1,0 +1,80 @@
+/* The initial commit's public/styles.css supplies the visual system. */
+@font-face{font-family:Inter;font-weight:400 700;font-display:swap;src:url('/fonts/inter.woff2') format('woff2')}
+@font-face{font-family:'Noto Nastaliq Urdu';font-weight:400 700;font-display:swap;src:url('/fonts/notonastaliqurdu.woff2') format('woff2')}
+[hidden]{display:none!important}
+#records{display:none}
+#projectDetailModal{position:fixed;margin:auto;width:min(820px,94vw);border:0;color:var(--text-main);overflow-wrap:anywhere}
+#projectDetailModal[open]{animation:modalFadeIn .2s ease-out}
+#projectDetailModal::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
+#projectDetailModalBody>*{display:block;margin-block:.85rem}
+#projectDetailModalBody a{color:inherit;font-weight:600}
+body:has(dialog[open]){overflow:hidden}
+.main-nav{top:var(--bar-height,59px)}
+html{scroll-padding-top:calc(var(--bar-height,60px) + 76px)}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer}
+.top-actions{flex-wrap:wrap}
+#scope{max-width:220px;overflow-wrap:anywhere}
+.tab-panel,.project-card,.project-card-header>div,.kpi-info,.card{min-width:0;overflow-wrap:anywhere}
+.tab-panel>h2,.tab-panel>h3,.tab-panel article,.tab-panel details,.tab-panel form:not(.card){margin-block:1rem}
+.tab-panel article>p,.tab-panel label,.tab-panel article>div,.tab-panel ol,.tab-panel article>h3{margin-block:.65rem}
+.tab-panel article>small,.tab-panel article>div:not([class]){font-size:.86rem;color:var(--text-muted)}
+.tab-panel ol{padding-inline-start:1.6rem}
+.tab-panel a{display:block;color:var(--primary-light);font-weight:600;font-size:.9rem;margin-block:.65rem;text-underline-offset:3px}
+.tab-panel label{display:block;font-weight:600;font-size:.9rem}
+.tab-panel form input:not([type=checkbox]),.tab-panel textarea,.tab-panel select,.tools input{border:1px solid var(--border);background:var(--surface);color:var(--text-main);width:100%;padding:.72rem;border-radius:var(--radius-sm);margin-block:.35rem;font-size:.95rem}
+.tab-panel textarea{min-height:120px;resize:vertical}
+.tab-panel button:not([class]),.tab-panel .secondary{background:var(--primary);color:white;border:0;border-radius:var(--radius-sm);font-weight:600;padding:.7rem 1.2rem;margin:.4rem .4rem .4rem 0}
+.tab-panel .secondary{background:var(--primary-tint);color:var(--primary)}
+.tab-panel details{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:1rem}
+summary{cursor:pointer;font-weight:600}
+#access,#lookup{max-width:540px;margin:auto}
+#intake .form-group,.qr-scanner-layout>*{min-width:0}
+#lookup{width:100%;margin:0}
+#examples{margin-block-start:1rem}
+.chart-bar-label{flex-wrap:wrap;gap:.3rem}
+.chart-card{min-width:0}
+#budget{margin-block-start:1.5rem}
+#manualHint{color:white;font-size:.85rem;text-align:center}
+.viewfinder-box{max-width:100%}
+@media(max-width:640px){#intake .form-row{display:block}.qr-scanner-layout{grid-template-columns:minmax(0,1fr)}}
+#notice:not(:empty){padding:1rem;background:var(--accent-light);color:var(--primary-dark);border-inline-start:4px solid var(--accent);margin-bottom:1rem;overflow-wrap:anywhere}
+#cases article>.btn{margin:.25rem}
+.report-heading,.report-tags,.audit-meta-row{display:flex;flex-wrap:wrap;gap:.4rem}
+.report-heading{justify-content:space-between;align-items:flex-start;margin-bottom:.5rem}
+.report-heading h4{font-size:1.1rem}
+.report-reference{font: .8rem monospace;color:var(--text-muted)}
+.report-tags .badge-yellow{color:#884408}
+.report-tags .badge-blue{color:#075879}
+#cases article>p{font-size:.88rem;color:var(--text-muted);line-height:1.5}
+#oversight .official-details h3{color:white}
+#queue a,#cases a{width:fit-content;max-width:100%}
+@media(max-width:640px){
+  .official-details{flex-basis:calc(100% - 90px)}
+  .official-info-row{gap:.8rem}
+  .official-authority-limit{padding:.35rem .8rem}
+}
+@media(prefers-color-scheme:dark){
+  .audit-action-tag{color:#9bddac}
+  .audit-meta-row{color:var(--text-muted)}
+}
+#metrics,.tools{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem}
+#metrics article,.tools input,.tools select{flex:1;min-width:min(180px,100%)}
+#metrics strong{color:var(--primary);font-size:1.4rem}
+.official-card .official-details{min-width:0}
+progress{display:block;width:100%;accent-color:var(--primary-light)}
+#budget details details,#budget details article{background:var(--surface-variant);box-shadow:none}
+#directory:empty{display:none}
+#map{position:relative;min-height:300px;background-color:var(--surface-variant);background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:36px 36px;border-radius:12px}
+#map button{position:absolute;transform:translate(-50%,-50%);padding:8px;font-size:14px;min-height:44px}
+@media(max-width:650px){#map{display:grid;min-height:auto}#map button{position:static;transform:none}}
+
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[dir=rtl] body{font-family:var(--font-urdu);line-height:2}
+[dir=rtl] .site-title,[dir=rtl] .hero-text h2,[dir=rtl] .hero-text p,[dir=rtl] .tab-label{line-height:2}
+.nav-tab:focus-visible{outline-offset:-3px}
+@media(pointer:coarse){.nav-tab{min-height:44px}}
+@media(max-width:900px){.site-tagline,.live-status-pill,.user-badge{display:none}.main-nav{top:0}.top-bar{position:relative}html{scroll-padding-top:76px}.projects-grid{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}}
+@media(max-width:640px){.container{padding-inline:1rem}.top-bar-content{gap:.5rem;flex-wrap:wrap}.top-actions{margin-inline-start:auto}.branding{gap:.45rem}.pak-flag-badge{width:32px;height:22px}.site-title{font-size:1rem}.card{padding:1rem}.hero-actions>*{flex:auto}.section-header,.comparison-picker-row,.budget-stat-row,.project-card-header{flex-wrap:wrap;gap:.5rem}.comparison-grid,.ai-insights-grid{grid-template-columns:minmax(0,1fr)}.nav-tab{min-height:44px}.tab-panel select,.tab-panel input{min-width:0;max-width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(prefers-color-scheme:dark){:root{--background:#101914;--surface:#19251e;--surface-variant:#223229;--border:#3c5144;--text-main:#eef6ef;--text-muted:#bfd0c3;--text-hint:#b2c6b6}.main-nav,.kpi-card,.project-card,.form-control,.filter-toolbar{background:var(--surface);color:var(--text-main)}.tab-panel h3,.tab-panel h4,.section-header h2,.tab-panel a,.tab-panel .btn-outline,.kpi-value,#metrics strong{color:#9bddac}.tab-panel .btn-outline{border-color:#9bddac}.alert-notice-box,.alert-notice-box p,.alert-notice-box strong{color:#382b08}.btn-primary,.nav-tab.active{background:#0b6623}}

@@ -45,6 +45,8 @@ app.*.map.json
 
 # Gradle
 android/.gradle/
+android/build/
+android/.kotlin/
 android/local.properties
 
 # iOS/XCode

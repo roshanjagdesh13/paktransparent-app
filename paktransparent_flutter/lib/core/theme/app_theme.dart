@@ -6,7 +6,7 @@ class AppTheme {
   AppTheme._();
 
   // ─── Brand Colors (from design reference) ─────────────────────────────────
-  static const Color _primary = Color(0xFF004B00);       // Deep green (Pakistan)
+  static const Color _primary = Color(0xFF004B00); // Deep green (Pakistan)
   static const Color _primaryContainer = Color(0xFF78FA55);
   static const Color _onPrimary = Color(0xFFFFFFFF);
   static const Color _onPrimaryContainer = Color(0xFF002200);
@@ -16,7 +16,7 @@ class AppTheme {
   static const Color _onSecondary = Color(0xFFFFFFFF);
   static const Color _onSecondaryContainer = Color(0xFF002200);
 
-  static const Color _tertiary = Color(0xFF003D87);      // Deep blue (govt)
+  static const Color _tertiary = Color(0xFF003D87); // Deep blue (govt)
   static const Color _tertiaryContainer = Color(0xFFD8E2FF);
   static const Color _onTertiary = Color(0xFFFFFFFF);
   static const Color _onTertiaryContainer = Color(0xFF001945);
@@ -115,12 +115,12 @@ class AppTheme {
       ),
 
       // Cards
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         color: colorScheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: colorScheme.outline.withOpacity(0.3)),
+          side: BorderSide(color: colorScheme.outline.withValues(alpha: 0.3)),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -132,7 +132,8 @@ class AppTheme {
           foregroundColor: colorScheme.onPrimary,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           minimumSize: const Size(88, 52),
         ),
@@ -144,7 +145,8 @@ class AppTheme {
           foregroundColor: colorScheme.primary,
           side: BorderSide(color: colorScheme.primary),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           minimumSize: const Size(88, 52),
         ),
@@ -161,14 +163,15 @@ class AppTheme {
       // Input / TextField
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+        fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: colorScheme.outline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outline.withOpacity(0.5)),
+          borderSide:
+              BorderSide(color: colorScheme.outline.withValues(alpha: 0.5)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -178,9 +181,11 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: colorScheme.error),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
-        hintStyle: TextStyle(color: colorScheme.onSurfaceVariant.withOpacity(0.7)),
+        hintStyle: TextStyle(
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),
       ),
 
       // Chip
@@ -219,7 +224,7 @@ class AppTheme {
 
       // Divider
       dividerTheme: DividerThemeData(
-        color: colorScheme.outline.withOpacity(0.3),
+        color: colorScheme.outline.withValues(alpha: 0.3),
         thickness: 1,
       ),
 
