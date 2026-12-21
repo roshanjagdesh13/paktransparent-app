@@ -65,7 +65,7 @@ try {
           });
           if(issues.length) errors.push([name,width,lang,id,issues]);
         }
-        await p.click('#langToggleBtn');
+        await p.click('#langToggleBtn:visible, .switch-language:visible');
       }
     }
     console.log(name,errors.length,errors.at(-1));

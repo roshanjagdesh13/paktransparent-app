@@ -13,3 +13,9 @@ Local baseline c16d31a preserves the previous pilot. Merge 34b6273 integrates or
 ## Remaining work
 
 No complete screen-by-screen visual sign-off. Match every export, check localization and assistive technology, complete onboarding, verified identity and recovery, document workflows, map, notifications, account settings, project proposal wizard, contractor profiles, and native Flutter coverage. Unverified production builds, physical devices, performance targets, manual accessibility, Firefox and independent security review. The local pilot uses unencrypted SQLite and test identities. Real identity, approved jurisdiction data, evidence handling, backups, recovery exercises, hosting, HTTPS and independent review remain prerequisites. See TRACKER.md. No official affiliation or production authorization.
+
+## Follow-up verification
+
+GitHub accepted 4fcf468 on codex/stitch-pilot. A fresh clone matched the hash and passed npm ci and all eight API and DOM tests. The first clone browser run timed out during concurrent Android compilation. Android debug build blocked after JVM memory exhaustion. No release build verified. Local Chrome observed 1015, 202 and 249 ms to visible project cards and loaded fonts at 390, 768 and 1440 CSS pixels in one sequential run before the final phone CSS pass. These are local measurements with a warm cache on later loads. No HTTP or page errors observed. npm audit --omit=dev returned zero known vulnerabilities.
+
+All 48 supplied HTML pages rendered locally for review with script execution and external requests disabled. Font and icon substitutions and unavailable external imagery limit fidelity. The dashboard was compared with export 11 and revised. The remaining pages still require individual comparison. No exact matches certified. The cover uses the updated signed-out layouts.

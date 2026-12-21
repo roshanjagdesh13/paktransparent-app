@@ -347,4 +347,5 @@ el('updates').onclick=()=>{
 };
 
 el('accountLanguage').onclick=()=>el('langToggleBtn').click();
+document.querySelector('.switch-language').onclick=()=>el('langToggleBtn').click();
 el('reduceMotion').onchange=e=>document.documentElement.classList.toggle('reduce-motion',e.target.checked);

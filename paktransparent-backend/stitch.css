@@ -90,6 +90,30 @@ body .symbol{font:normal 22px/1 Symbols;direction:ltr;display:inline-block;white
 #tab-profile .btn{margin:12px 4px 0 0}
 .reduce-motion *,.reduce-motion *::before,.reduce-motion *::after{transition:none!important;animation:none!important}
 .pilot-note{margin-top:16px;color:var(--text-muted)}
+.pilot-strip{display:none}
+.balances>div{flex:1;background:#003c37;padding:8px;border-radius:8px}
+.balances>div:last-child{text-align:start}
+@media(max-width:900px){
+  body:has(#tab-dashboard.active) .top-bar{padding-block:12px}
+  body:has(#tab-dashboard.active) .branding{max-width:calc(100% - 115px)}
+  body:has(#tab-dashboard.active) .site-title{font-size:14px}
+  body:has(#tab-dashboard.active) #langToggleBtn{display:none}
+  body:has(#tab-dashboard.active) .main-content{padding-top:0}
+  #tab-dashboard .location{margin:0 -16px 16px;padding:6px 16px;background:var(--surface);font-size:16px;border-bottom:1px solid var(--border)}
+  #tab-dashboard .location button{border-radius:50%;background:var(--surface-variant);padding:10px}
+  .pilot-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#faf5eb;border:1px solid #ebd3a7;color:#412d00;padding:6px 12px;font:600 12px/20px Manrope,sans-serif;border-radius:8px;margin-bottom:16px}
+  #tab-dashboard .switch-language{border:0;background:none;color:var(--primary);font-family:var(--font-urdu);line-height:1.6}
+  .quick .shortcut{border:1px solid var(--border);background:var(--surface);padding:10px 4px;min-height:76px;color:var(--text-main)}
+  .quick .symbol{background:transparent;padding:0;color:var(--primary-light)}
+  .quick .shortcut:first-child .symbol{color:#dc2626}
+  .quick .shortcut:last-child .symbol{color:#2563eb}
+  #totals .kpi-card{align-items:flex-start;text-align:start;padding:12px 8px}
+  #allocation progress{margin:8px 0;background:#142b3a}
+  #allocation small{margin-top:4px}
+  #allocation .balances{align-items:stretch}
+  .balances strong{font-size:14px}
+  .main-nav .nav-tab.active{background:transparent;color:var(--primary-light)}
+}
 @media(max-width:900px){
  .nav-tab{min-width:max(68px,19%)}
  .nav-tab[data-tab=dashboard]{order:-5}
