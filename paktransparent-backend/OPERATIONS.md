@@ -4,6 +4,15 @@ Use disposable records only. The database is unencrypted and the repository may 
 
 ## Start and exercise
 
+### Connecting the Android APK
+
+The phone's localhost is the phone itself. Both roles require the Windows pilot. Run **Connect-PakTransparent.cmd** in the repository root. This works with the earlier APK too. Use only a trusted PC and fictional test data.
+
+* For USB, enable Developer options and USB debugging, attach a data cable and approve this PC. Run the launcher. Wi-Fi is optional.
+* For Android 11 or later on the same trusted Wi-Fi, enable Wireless debugging without plugging in the cable. Choose **W** in the launcher. On the phone select **Pair device with pairing code**. Enter the pairing address and code locally. Return to the main Wireless debugging page for the connection address, which uses a different port. Choose **R** to reconnect if needed.
+* Keep the PC awake. Once the launcher confirms forwarding, tap **Check server connection** on the updated APK. On earlier builds, reopen the app. Create a test citizen account on first use. Officers need provisioning and an authenticator.
+* Run the launcher again after disconnection. Debugging grants broad device access. Disable it and revoke PC authorization when finished. Port 3100 stays private. Without the PC, use **Explore public budgets offline** for read-only records.
+
 ### Repeatable UI checks
 
 With development dependencies installed, run `npm run test:ui` for the DOM workflow and `npm run test:authenticated` for the headless Microsoft Edge checks. The latter uses an installed Edge browser and an in-memory pilot on a temporary loopback port. Both use disposable accounts and a fixed test clock for authenticator codes.

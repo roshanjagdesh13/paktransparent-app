@@ -8,7 +8,7 @@ Each reference is the named directory’s code.html inside the nested Stitch exp
 |02_onboarding_follow_public_spending|1 / 2|Shared|Guide (partial)|Guide (partial)|Spending introduction|Visual match pending|
 |03_onboarding_monitor_development|1 / 3|Shared|Guide (partial)|Guide (partial)|Project introduction|Visual match pending|
 |04_onboarding_citizen_accountability|1 / 2|Shared|Guide (partial)|Guide (partial)|Reporting introduction|Visual match pending|
-|05_login_role_selection|1 / 11|Shared|access (partial)|Sign in (partial)|Alias login, officer authenticator|Visual match pending|
+|05_login_role_selection|1 / 11|Shared|access (partial)|Sign in (partial)|Alias login, officer authenticator, pilot server check and offline option|Visual match pending|
 |06_citizen_registration|0 / 11|Shared|register (partial)|Citizen sign-up (partial)|Alias and confirmation, no email verification|Visual match pending|
 |07_government_official_registration|0 / 11|Shared|profile (partial)|Profile (partial)|Private request, operator review only|Visual match pending|
 |08_otp_verification|0 / 10|Shared|challenge (partial)|Official sign-in (partial)|Authenticator challenge, no citizen email OTP|Visual match pending|

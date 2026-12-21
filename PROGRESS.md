@@ -1,5 +1,7 @@
 # Development checkpoint
 
+The Android pilot can check server readiness before either role signs in. The Windows launcher connects a single authorized USB or wireless debugging device. See the operations guide. All 13 Flutter tests passed, including simulated disconnection and recovery. No public deployment or physical phone test is implied.
+
 Local baseline c16d31a preserves the previous pilot. Merge 34b6273 integrates origin/main through 2e429c0. The authorized publication target for this development checkpoint is codex/stitch-pilot. Verify the current remote hash with git ls-remote origin refs/heads/codex/stitch-pilot.
 
 ## Verified locally

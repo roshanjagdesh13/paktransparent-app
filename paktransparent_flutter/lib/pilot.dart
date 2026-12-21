@@ -35,6 +35,21 @@ class _CitizenPilotState extends State<CitizenPilot> {
   final description = TextEditingController();
   Map<String, dynamic>? desk;
   String message = '';
+  bool? reachable;
+  String get connectionHelp => client.options.baseUrl == 'http://localhost:3100'
+      ? tr(
+          'Connect this phone to your PC with Connect-PakTransparent.cmd over USB or wireless debugging. Wi-Fi alone cannot reach the local server.',
+          'فون کو کمپیوٹر سے یو ایس بی یا وائرلیس ڈیبگنگ کے ذریعے جوڑیں اور Connect-PakTransparent.cmd چلائیں۔')
+      : tr(
+          'The pilot server is unavailable. Check the server and your connection.',
+          'سرور سے رابطہ نہیں ہوا۔ نیٹ ورک اور سرور چیک کریں۔');
+
+  Future<void> checkServer() async {
+    final response = await client.get<dynamic>('/health');
+    reachable = response.data is Map && response.data['ready'] == true;
+    if (reachable != true) message = connectionHelp;
+  }
+
   String token = '';
   bool urdu = false, busy = false, restricted = true;
   int route = 0;
@@ -113,6 +128,7 @@ class _CitizenPilotState extends State<CitizenPilot> {
     final response = await client.post<Map<String, dynamic>>('/$path',
         data: body,
         options: Options(headers: {'Authorization': 'Bearer $token'}));
+    reachable = true;
     return response.data!;
   }
 
@@ -127,10 +143,14 @@ class _CitizenPilotState extends State<CitizenPilot> {
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) clearSession();
       final data = e.response?.data;
-      message = data is Map
-          ? data['error'].toString()
-          : tr('Connection interrupted. Refresh before retrying.',
-              'رابطہ منقطع ہو گیا۔ دوبارہ کوشش سے پہلے فہرست تازہ کریں۔');
+      reachable = data is Map;
+      message = data is Map && data['error'] is String
+          ? data['error'] as String
+          : desk == null
+              ? connectionHelp
+              : '$connectionHelp ' +
+                  tr('Refresh before resubmitting. Your last change may already be saved.',
+                      'دوبارہ بھیجنے سے پہلے تازہ کریں۔');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -753,6 +773,20 @@ class _CitizenPilotState extends State<CitizenPilot> {
               builder: (_) => OfflineBudget(urdu: urdu))),
           label:
               Text(tr('Explore public budgets offline', 'آف لائن بجٹ دیکھیں'))),
+      OutlinedButton.icon(
+          onPressed: busy ? null : () => run(checkServer),
+          icon:
+              Icon(reachable == true ? Icons.cloud_done_outlined : Icons.sync),
+          label: Text(reachable == true
+              ? tr('Server connected · Check again',
+                  'رابطہ ہو گیا · دوبارہ چیک کریں')
+              : tr('Check server connection', 'سرور سے رابطہ چیک کریں'))),
+      if (reachable == null)
+        Text(
+            tr('Sign-in requires a connection to the pilot PC.',
+                'داخلے کے لیے کمپیوٹر سے رابطہ ضروری ہے۔'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall),
       const SizedBox(height: 12),
       SegmentedButton<bool>(
           showSelectedIcon: false,

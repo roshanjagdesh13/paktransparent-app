@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:dio/dio.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,10 +9,36 @@ import 'package:paktransparent/pilot_explorer.dart';
 import 'package:paktransparent/scan_project.dart';
 
 void main() {
+  testWidgets('Disconnected pilot explains setup and can reconnect',
+      (tester) async {
+    await tester.pumpWidget(const CitizenPilot());
+    final dynamic state = tester.state(find.byType(CitizenPilot));
+    var online = false;
+    (state.client as Dio).interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) {
+        expect(options.path, '/health');
+        if (online) {
+          handler.resolve(
+              Response(requestOptions: options, data: {'ready': true}));
+        } else {
+          handler.reject(DioException(
+              requestOptions: options, type: DioExceptionType.connectionError));
+        }
+      },
+    ));
+    for (final connected in [false, true]) {
+      online = connected;
+      await tester.tap(find.text('Check server connection'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Connect-PakTransparent.cmd'),
+          connected ? findsNothing : findsOneWidget);
+    }
+    expect(find.textContaining('Server connected'), findsOneWidget);
+  });
   testWidgets('Manual scanner accepts only a listed project', (tester) async {
     String? selected;
-    await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: Builder(builder: (context) {
+    await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: Builder(builder: (context) {
       return TextButton(
           onPressed: () async {
             selected = await Navigator.push<String>(
@@ -51,7 +78,9 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const CitizenPilot());
     Future<void> tap(String label) async {
-      await tester.ensureVisible(find.text(label));
+      await Scrollable.ensureVisible(tester.element(find.text(label)),
+          alignment: 0.5);
+      await tester.pumpAndSettle();
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
     }
