@@ -470,6 +470,19 @@ function renderUpdates(){
 }
 el('updates').onclick=()=>navigate('updates');
 window.addEventListener('offline',()=>el('offline').hidden=false);
+window.addEventListener('online',async()=>{
+  if(el('offline').hidden)return;
+  try{
+    // Leave draft forms untouched when connectivity returns.
+    const response=await fetch('/health',{cache:'no-store'});
+    if(response.ok&&(await response.json()).ready&&navigator.onLine){
+      el('offline').hidden=true;
+      if(!data&&!published)await showPublic();
+    }
+  }catch{
+    // The network is back but the pilot server is still unavailable.
+  }
+});
 bind(el('retryConnection'),'click',async()=>{
   if(data)return refresh();
   published=null;

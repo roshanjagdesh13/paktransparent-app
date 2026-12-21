@@ -61,6 +61,7 @@ try {
     ['finance','Finance · '+owner],['audit','Audit · '+owner]]){
     await app.register(name,password,scope,secret);
     if(name==='neighbor') app.verify(name);
+    if(process.env.PT_SCREENSHOTS)await p.setViewportSize({width:390,height:884});
     if(!await p.locator('#tab-access').isVisible()) await p.click('#enter');
     await p.fill('#login [name=name]',name);
     await p.fill('#login [name=password]',password);
@@ -119,6 +120,8 @@ try {
         assert.ok(await p.locator('#offline').evaluate(x=>getComputedStyle(x).color!==getComputedStyle(x).backgroundColor));
         await capture('42');
         await p.context().setOffline(false);
+        await p.waitForSelector('#offline',{state:'hidden'});
+        assert.equal(await p.inputValue('#projectCode'),'unknown');
       }
       await tab('dashboard');
       await p.click('[data-go=map]');
@@ -173,6 +176,7 @@ try {
     }
     if(name==='works'){
       await p.setViewportSize({width:390,height:884});
+      await p.locator('#cases .badge').first().evaluate(x=>x.scrollIntoView());
       await capture('36');
       await submit('Assign to me');
       await submit('Publish local update');
