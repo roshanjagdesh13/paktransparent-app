@@ -23,13 +23,19 @@ function reset(){
   el('accountAlias').textContent=el('accountRole').textContent='';
   afterLogin='dashboard';
   el('report').reset();
+  el('receipt').hidden=true;
+  el('receiptId').textContent='';
+  clearReview();
   el('changePassword').reset();
+  el('requested').textContent='';
+  el('department').replaceChildren();
   el('search').value='';
   el('cases').replaceChildren();
   el('schemes').replaceChildren();
   el('budget').replaceChildren();
   el('map').replaceChildren();
   el('queue').replaceChildren();
+  el('proposalDesk').replaceChildren();
   el('metrics').replaceChildren();
   el('oversight').hidden=true;
   el('govOfficialDept').textContent='';
@@ -37,8 +43,12 @@ function reset(){
   el('otherAreas').replaceChildren();
   el('filter').selectedIndex=0;
   el('audit').replaceChildren();
+  el('auditSearch').value='';
+  el('updateFeed').replaceChildren();
+  el('updates').classList.remove('has-unread');
   el('stats').textContent='';
-  el('projectQuery').value='';
+  resetProjectFilters();
+  el('filters').querySelectorAll('select').forEach(select=>select.replaceChildren());
   showPublic();
   navigate('dashboard');
 }
@@ -46,10 +56,11 @@ async function post(path,body={}){
   const session=token;
   const response=await fetch('/'+path,{method:'POST',headers:{
     'Content-Type':'application/json',Authorization:'Bearer '+token
-  },body:JSON.stringify(body)});
+  },body:JSON.stringify(body)}).catch(error=>{el('offline').hidden=false;throw error});
+  el('offline').hidden=true;
   const result=await response.json();
   if(session!==token) throw Error('Session changed. Please refresh.');
-  if(response.status===401) reset();
+  if(response.status===401 && session) reset();
   if(!response.ok) throw Error(result.error);
   return result;
 }
@@ -76,10 +87,18 @@ function attachment(card,c){
   when.type='datetime-local';
   when.required=true;
   const point=add(add(form,'label','Optional latitude, longitude'),'input','');
-  add(form,'button','Submit to quarantine');
+  const upload=add(form,'button','Submit to quarantine');
+  const progress=add(form,'progress','');
+  progress.hidden=true;
+  progress.setAttribute('aria-label','Uploading evidence');
   bind(form,'submit',async()=>{
+    if(upload.disabled)return;
     const selected=file.files[0];
     if(selected.size>12*1024*1024) throw Error('File exceeds 12 MiB');
+    if(selected.type==='image/jpeg'&&selected.size>4*1024*1024)throw Error('JPEG exceeds 4 MiB');
+    progress.hidden=false;
+    upload.disabled=true;
+    try{
     const content=await new Promise((resolve,reject)=>{
       const reader=new FileReader();
       reader.onload=()=>resolve(reader.result.split(',')[1]);
@@ -91,6 +110,7 @@ function attachment(card,c){
     await post('evidence',{id:c.id,content,captured:new Date(when.value).getTime(),
       gps:point.value.trim()?parts.map(Number):null});
     await refresh();
+    }finally{progress.hidden=true;upload.disabled=false}
   });
 }
 function command(card,label,path,body){
@@ -418,8 +438,14 @@ async function refresh(){
   el('enter').hidden=true;
   el('scope').textContent=data.scope||(data.verified?'Verified citizen':'Citizen');
   el('accountRole').textContent=el('scope').textContent;
+  el('requestAccess').hidden=!!data.scope;
+  if(!data.scope){
+    options(el('department'),[...new Set(data.routes.map(r=>r.owner))].sort());
+    el('requested').textContent=data.request?translated('Requested · ','درخواست · ')+data.request.department:'';
+    if(data.request) el('department').value=data.request.department;
+  }
   el('accountReports').hidden=!!data.scope;
-  el('intake').hidden=!!data.scope;
+  el('intake').hidden=!!data.scope||!!pendingReport;
   if(first){
     options(el('area'),['All locations',...new Set(data.routes.map(r=>r.area))]);
     options(el('report').elements.route,data.routes.map(r=>r.area+' / '+r.service));
@@ -431,6 +457,8 @@ async function refresh(){
   render();
   mapView();
   portfolio();
+  renderPortfolio();
+  renderUpdates();
   drawDashboard(data);
   const root=el('schemes');
   root.replaceChildren();
@@ -473,30 +501,119 @@ async function refresh(){
     }
   }
 }
+bind(el('requestAccess'),'submit',async()=>{
+  await post('request-access',{department:el('department').value});
+  await refresh();
+});
+bind(el('recover'),'submit',()=>navigate('reset'));
+bind(el('resetPassword'),'submit',async e=>{
+  const {password,confirm}=Object.fromEntries(new FormData(e.target));
+  if(password!==confirm) return message(translated('Passwords do not match','پاس ورڈ مختلف ہیں'));
+  await post('reset-password',{...Object.fromEntries(new FormData(el('recover'))),password});
+  navigate('access');
+  message(translated('Password updated. Sign in again.','پاس ورڈ تبدیل ہوگیا۔ دوبارہ داخل ہوں۔'));
+});
+function loginMode(official=false,verify=false){
+  el('citizenMode').setAttribute('aria-pressed',String(!official));
+  el('officialMode').setAttribute('aria-pressed',String(official));
+  el('restrictedAccess').hidden=!official;
+  el('registerMode').hidden=official;
+  el('credentials').hidden=verify;
+  el('challenge').hidden=!verify;
+  const code=el('login').elements.code;
+  code.disabled=!verify;
+  code.value='';
+  const primary=el('signIn');
+  primary.dataset.en=verify?'Verify':'Sign in';
+  primary.dataset.ur=verify?'تصدیق':'داخل ہوں';
+  primary.textContent=translated(primary.dataset.en,primary.dataset.ur);
+  if(verify)code.focus();
+}
+el('officialMode').onclick=()=>loginMode(true);
+el('citizenMode').onclick=()=>loginMode(false);
+el('editLogin').onclick=()=>loginMode(true);
+el('registerMode').onclick=()=>navigate('register');
+el('cancelRegister').onclick=()=>navigate('access');
+bind(el('register'),'submit',async e=>{
+  const {name,password,confirm}=Object.fromEntries(new FormData(e.target));
+  if(password!==confirm)return message(translated('Passwords do not match','پاس ورڈ مختلف ہیں'));
+  await post('register',{name,password});
+  e.target.reset();
+  await startSession(name,password);
+});
 bind(el('login'),'submit',async e=>{
   const {name,password,code}=Object.fromEntries(new FormData(e.target));
-  if(e.submitter?.value==='register') await post('register',{name,password});
+  if(!el('restrictedAccess').hidden && el('challenge').hidden)return loginMode(true,true);
+  await startSession(name,password,code);
+});
+async function startSession(name,password,code){
   token=(await post('login',{name,password,code})).token;
-  e.target.reset();
+  el('login').reset();
   await refresh();
   el('accountAlias').textContent=name;
   navigate(data.scope?'government':afterLogin);
-});
-bind(el('report'),'submit',async e=>{
+}
+let pendingReport;
+function clearReview(){
+  pendingReport=null;
+  el('reviewReport').hidden=true;
+  el('reportSummary').replaceChildren();
+  el('intake').hidden=!!data?.scope;
+}
+el('editReport').onclick=()=>{
+  clearReview();
+  el('report').elements.description.focus();
+};
+bind(el('report'),'submit',e=>{
   const f=e.target.elements;
   const {area,service}=data.routes[f.route.selectedIndex];
-  const r=await post('cases',{area,service,description:f.description.value,level:f.level.value,hazard:f.hazard.value,private:f.private.checked});
-  e.target.reset();
+  pendingReport={area,service,description:f.description.value,level:f.level.value,hazard:f.hazard.value,private:f.private.checked};
+  const summary=el('reportSummary');
+  summary.replaceChildren();
+  for(const [label,value] of [
+    [translated('Location and service','مقام اور خدمت'),area+' · '+service],
+    [translated('Severity','شدت'),pendingReport.level],
+    [translated('Immediate risk','فوری خطرہ'),pendingReport.hazard],
+    [translated('Privacy','رازداری'),pendingReport.private?translated('Restricted','محدود'):translated('Shared metadata · private notes','عوامی معلومات · نجی تفصیل')],
+    [translated('Summary','خلاصہ'),pendingReport.description]
+  ]){
+    add(summary,'dt',label);
+    add(summary,'dd',value);
+  }
+  el('intake').hidden=true;
+  el('reviewReport').hidden=false;
+  el('editReport').focus();
+});
+bind(el('reviewReport'),'submit',async e=>{
+  if(!pendingReport) return;
+  const buttons=e.target.querySelectorAll('button');
+  if(buttons[0].disabled) return;
+  buttons.forEach(b=>b.disabled=true);
+  let r;
+  try{r=await post('cases',pendingReport)}
+  finally{buttons.forEach(b=>b.disabled=false)}
+  clearReview();
+  el('report').reset();
   el('search').value='';
   el('intake').open=false;
   el('filter').selectedIndex=el('area').selectedIndex=0;
-  message((r.duplicate?'Existing report · ':'Tracking ID · ')+r.id);
   await refresh();
   navigate('my-reports');
+  el('receipt').hidden=false;
+  el('receiptTitle').textContent=r.duplicate?translated('Existing report','موجودہ شکایت'):translated('Report Submitted','شکایت جمع ہوگئی');
+  el('receiptId').textContent=r.id;
 });
+el('trackReceipt').onclick=()=>{
+  const id=el('receiptId').textContent;
+  navigate('my-reports');
+  el('search').value=id;
+  render();
+  el('cases').scrollIntoView({block:'start'});
+};
 bind(el('exit'),'click',async()=>{try{await post('logout');}finally{reset();}});
 bind(el('refresh'),'click',refresh);
 bind(el('refreshAudit'),'click',refresh);
+bind(el('refreshUpdates'),'click',refresh);
 bind(el('changePassword'),'submit',async e=>{
   await post('password',Object.fromEntries(new FormData(e.target)));
   reset();

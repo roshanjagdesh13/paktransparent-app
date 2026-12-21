@@ -8,9 +8,9 @@ Use disposable records only. The database is unencrypted and the repository may 
 
 With development dependencies installed, run `npm run test:ui` for the DOM workflow and `npm run test:authenticated` for the headless Microsoft Edge checks. The latter uses an installed Edge browser and an in-memory pilot on a temporary loopback port. Both use disposable accounts and a fixed test clock for authenticator codes.
 
-The Edge suite visits every visible navigation tab for a reporter, verified neighbor, jurisdiction checker, department officer, inspector, contractor, finance officer and reviewer. It checks horizontal bounds at 320, 360, 768, 1024 and 1440 CSS pixels in both language modes. It also runs a connected workflow from reporting through financial review. Workflow actions run once per relevant role. Geometry checks cannot detect every overlap, typography difference or device-specific behavior.
+The Edge suite visits every visible navigation tab for a reporter, verified neighbor, jurisdiction checker, department officer, inspector, contractor, finance officer and reviewer. It checks horizontal bounds at 320, 360, 390, 768, 1024 and 1440 CSS pixels in both language modes. It also runs a connected workflow from reporting through financial review. Workflow actions run once per relevant role. Geometry checks cannot detect every overlap, typography difference or device-specific behavior.
 
-Run `flutter test` from `paktransparent_flutter` for the citizen pilot widget suite. Officer workflows use the web portal. The historical Flutter screens under the separate default entry point are outside this test suite.
+Run `flutter test` from `paktransparent_flutter` for the citizen pilot widget suite. Flutter supports officer sign-in, proposal entry and review. Use the web portal for inspections, case administration and ledger actions. The historical Flutter screens under the separate default entry point are outside this test suite.
 
 ### Local pilot setup
 
@@ -108,3 +108,13 @@ Before deployment replace the single-machine store with migrations, PostgreSQL r
 - Evaluate stage classification on held-out districts, dates and contractors. Publish precision, recall, calibration and abstention by stage. Compare estimates against independent measured quantities with absolute percentage-point error. Require site inspection for hidden layers, strength, quality or conflicting evidence. Show citizen observations, contractor claims, model interval and engineering certification separately.
 - Restrict a future assistant to permission-filtered approved records with document/page citations and explicit missing-data answers. Evaluate English, Urdu and Roman Urdu for retrieval, numeric consistency and leakage. Map only approved coarse locations with coverage dates. Suppress small groups. Report resolution within a fixed intake cohort, first acknowledgment latency and overdue share with denominators and reopened cases. Avoid ranking unequal caseloads.
 - Test concurrent votes and transitions, notification idempotency and opt-outs, officer transfer and revocation, private record isolation, low bandwidth, keyboard and screen-reader navigation, backup recovery and load at agreed peak volumes. These remain release gates.
+
+## Account and proposal operations
+
+Citizen aliases may request one department from Profile. Run `node pilot.mjs requests` locally to see pending requests. A request grants no authority. Separately verify an operator and provision a distinct officer identity using the scoped process above. This pilot has no external identity provider or email service.
+
+Only after independently checking control of a disposable citizen account, run `node pilot.mjs recover ALIAS` in a private operator console. Give the account holder the single-use code privately. It expires after ten minutes. Issuing a replacement invalidates the previous code. Password changes and recovery revoke every active session. No officer reset or public recovery issuance endpoint is provided.
+
+Department operators may submit proposals for their own non-triage routes. The matching Audit scope may approve or return a pending proposal once. Decisions are local records only. No funds move and no measured project is published. The contractor directory is derived from scoped proposals. Supporting documents are references only. Schema initialization adds proposals, access_requests and recovery tables on server startup.
+
+The four illustration files are optional. Run `node import-art.mjs` locally from this directory with the supplied nested export folder present before starting the server or building Flutter. They are ignored by Git. Without them the UI uses icons. Open /#welcome for the tour. Set PT_SCREENSHOTS to a temporary directory to capture fictional Edge workflow screenshots in the authenticated suite.

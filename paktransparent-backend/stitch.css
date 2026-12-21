@@ -87,9 +87,22 @@ body .symbol{font:normal 22px/1 Symbols;direction:ltr;display:inline-block;white
 #tab-dashboard button.symbol{font-family:Symbols;font-weight:400}
 .nav-tab{flex-shrink:0}
 #tab-profile .card{max-width:640px;margin:16px auto}
+.account-form{max-width:480px;margin:auto}
+.account-form .btn{margin-block:8px;width:100%}
+.account-form p{margin-block:12px;color:var(--text-muted)}
 #tab-profile .btn{margin:12px 4px 0 0}
 .reduce-motion *,.reduce-motion *::before,.reduce-motion *::after{transition:none!important;animation:none!important}
 .pilot-note{margin-top:16px;color:var(--text-muted)}
+#proposalDesk{margin-block:24px}
+#proposalDesk input{max-width:100%}
+.proposal-form{max-width:620px;margin-inline:auto}
+#reviewReport{max-width:620px;margin:auto}
+#reportSummary dt{color:var(--text-muted);font-size:12px;margin-top:12px}
+#reportSummary dd{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:16px;font-size:16px}
+.proposal-form fieldset{border:0;min-width:0;margin-block:16px}
+.proposal-form progress{height:8px;margin-top:12px}
+.proposal-form fieldset p{font-size:16px;margin-bottom:12px}
+.proposal-actions{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .pilot-strip{display:none}
 .balances>div{flex:1;background:#003c37;padding:8px;border-radius:8px}
 .balances>div:last-child{text-align:start}
@@ -122,4 +135,111 @@ body .symbol{font:normal 22px/1 Symbols;direction:ltr;display:inline-block;white
  .nav-tab[data-tab=insights]{order:-2}
  .nav-tab[data-tab=profile]{order:-1}
  .nav-tab[data-tab=my-reports]{font-size:10px}
+}
+
+#openGuide{margin-top:12px}
+#guide{position:fixed;margin:auto;border:0;background:var(--background);color:var(--text-main);width:min(390px,100vw);max-width:100vw;height:min(884px,100dvh);max-height:100dvh;padding:24px 16px;text-align:center}
+#guide[open]{display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+#guide::backdrop{background:#142b3a99}
+#guide.splash{background:#014d35;color:white;padding:32px 24px}
+.guide-top,.dots{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:600}
+.guide-top button{background:none;color:inherit;border:none;min-height:40px;min-width:40px}
+.guide-body img{display:block;width:100%;height:224px;object-fit:cover;border-radius:16px;margin-bottom:20px}
+.guide-body .symbol{font-size:64px}
+.splash .guide-body img{width:96px;height:96px;object-fit:contain;background:white;margin:0 auto}
+.guide-body h1{font-size:24px;line-height:32px;margin:24px auto 12px}
+.splash h1{font-size:28px}
+.guide-body p{font-size:16px;line-height:24px}
+#guide .btn{width:100%;min-height:48px;margin-top:20px}
+#guide.splash .btn{background:white;color:#014d35}
+.dots{justify-content:center}
+.dots i{height:8px;width:8px;background:var(--border);border-radius:8px}
+.dots .selected{background:var(--primary-light);width:24px}
+
+.sheet{margin:auto;width:min(94vw,480px);max-height:90dvh;overflow:auto;background:var(--surface);color:var(--text-main);border:1px solid var(--border)}
+.sheet::backdrop{background:#142b3a99}
+#sources a{padding-block:12px;border-bottom:1px solid var(--border)}
+#directory{margin-top:16px}
+#resultCount{font-size:12px;color:var(--text-muted)}
+
+.login-brand,.role-picker{display:flex;gap:8px;align-items:center}
+.login-brand{color:var(--primary-light);font:700 20px Manrope,sans-serif}
+#credentials h2,#challenge h2{margin-block:16px}
+.role-picker{border-radius:12px;background:var(--surface-variant);padding:4px}
+#login .role-picker button{margin:0;border:0;color:var(--text-main);background:transparent}
+#login .role-picker [aria-pressed=true]{background:var(--primary);color:white}
+#restrictedAccess{margin-block:12px;padding:12px;background:#faf5eb;color:#412d00;border-radius:8px}
+#challenge input{font:700 24px Manrope,sans-serif;letter-spacing:.3em;text-align:center;direction:ltr}
+#login>.btn{margin-block:6px}
+
+.guide-info{padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:var(--shadow-sm);text-align:start;display:grid;gap:4px;align-items:center}
+.guide-info small{font:12px/16px Commissioner,system-ui,sans-serif}
+.guide-info strong{font-size:16px;font-weight:600}
+#guide[data-page="1"] .guide-info strong{font-size:20px}
+.guide-info .badge{grid-column:2;grid-row:1/3;justify-self:end}
+.guide-info progress{margin-block:4px;height:8px}
+.guide-info .symbol{grid-row:1/3;font-size:20px;background:var(--primary-tint);padding:10px;color:var(--primary);box-sizing:content-box;border-radius:50%;margin-inline-end:8px}
+#guide[data-page="1"] h1{max-width:240px}
+.guide-body img{margin-bottom:24px;border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.guide-body p{color:var(--text-muted)}
+.splash .guide-body p{color:#fff}
+.guide-top{height:48px}
+.guide-top button:first-child{border:1px solid var(--border);border-radius:50%;background:var(--surface);width:48px;height:48px}
+#guide[data-page="1"] .guide-top span,.splash .guide-top span{padding:4px 10px;background:var(--surface);border:1px solid var(--border);border-radius:24px;font-size:12px}
+#guide.splash .guide-top span{margin:auto;background:#142b3a;border-color:#c6a15b66}
+#guide.splash .guide-top button{position:absolute;background:none;border:none;inset-inline-start:8px}
+#guide.splash .guide-body::before,#guide.splash .guide-body::after{content:'';width:440px;height:440px;position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);border:1px solid #c6a15b22;border-radius:50%;pointer-events:none}
+#guide.splash .guide-body::after{width:560px;height:560px;border-style:dashed}
+#guide{overflow-x:hidden}
+#guide.splash footer{max-width:276px;align-self:center;font-size:12px}
+#guide:not(.splash) footer .btn{background:#014d35}
+@media(max-width:640px){
+ body:has(#tab-access.active) .main-nav,body:has(#tab-access.active) #enter,body:has(#tab-access.active) .login-brand,body:has(#tab-access.active) #login>.section-desc{display:none}
+ body:has(#tab-access.active) .top-bar{border:0;background:var(--background)}
+ body:has(#tab-access.active) .site-tagline{display:block;font-size:0}
+ body:has(#tab-access.active) .site-tagline::after{content:'Peshawar Pilot';font-size:12px}
+ body:has(#tab-access.active) .main-content{padding-top:10px}
+ #access #login{background:transparent;padding:0;border:0;box-shadow:none}
+ #credentials h2{font-size:24px;margin:0 0 8px}
+ .role-picker{margin-bottom:16px;border:1px solid var(--border)}
+ #credentials label{background:var(--surface);padding:12px 16px 0;margin:0}
+ #credentials label:first-of-type{border-radius:12px 12px 0 0}
+ #credentials label:last-child{border-radius:0 0 12px 12px;padding-bottom:12px}
+ #credentials input{min-height:48px}
+}
+
+#receipt{margin-block:16px;background:#dcfce7;border:1px solid #86efac;border-radius:12px;text-align:center;padding:16px;color:#14532d}
+#receipt button{margin-top:12px}
+#updates.has-unread{box-shadow:inset -4px 4px #dc2626}
+#offline{margin-bottom:16px;border-inline-start:4px solid var(--accent)}
+#offline p,#auditSearch{margin-block:12px}
+#updateFeed button{margin:4px}
+#tab-government.active:has(.proposal-form)>.section-header,
+#oversight:has(.proposal-form)>:not(#proposalDesk),
+#tab-report:has(#reviewReport:not([hidden]))>.section-header{display:none}
+#proposalDesk .proposal-form{display:flex;flex-direction:column;gap:12px;background:none;border:0;box-shadow:none;padding:0;min-height:calc(100dvh - 225px)}
+.step-heading{display:flex;gap:12px;align-items:center;background:#142b3a;color:white;padding:12px 16px;border-radius:12px}
+.step-heading .step-back{width:44px;height:44px;border:0;border-radius:50%;background:#1c3342;color:white;font-size:22px;flex:none}
+.step-heading small{font:600 11px Manrope,system-ui;color:#e9bd70}
+.step-heading h2{font-size:16px;line-height:22px}
+.proposal-form fieldset{border-radius:12px;box-shadow:var(--shadow-sm);border:1px solid var(--border);background:var(--surface);padding:16px;margin:0}
+.proposal-form .assignment{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.proposal-form .assignment input{background:var(--surface-variant);text-overflow:ellipsis}
+#proposalDesk .proposal-form label{font-size:12px;margin:0 0 6px}
+#proposalDesk .proposal-form :is(input,textarea,select){font-size:14px;font-weight:400;min-height:48px}
+#proposalDesk .proposal-form textarea{height:104px}
+#proposalDesk .proposal-form progress{margin:auto 0 0;height:6px}
+.proposal-actions{margin-top:auto}
+.proposal-actions button{min-height:48px;flex:1}
+#reviewReport>.btn{width:100%;min-height:48px}
+@media(max-width:640px){
+ body:has(#tab-government.active .proposal-form) :is(.top-bar,.main-nav),
+ body:has(#tab-report.active #reviewReport:not([hidden])) :is(.top-bar,.main-nav){display:none}
+ body:has(#tab-government.active .proposal-form) .main-content{padding-block:0 24px}
+ #proposalDesk:has(.proposal-form){margin:0}
+ #proposalDesk .proposal-form{min-height:calc(100dvh - 24px)}
+ .step-heading{margin-inline:-16px;border-radius:0}
+ .proposal-actions .btn-outline{display:none}
+ #reviewReport .section-header h2{font-size:16px}
+ #reviewReport .section-header{margin:-16px -16px 16px;padding:12px 16px;border-bottom:1px solid var(--border)}
 }

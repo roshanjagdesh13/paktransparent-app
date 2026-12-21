@@ -37,13 +37,19 @@ function node(root,tag,cls,text=''){
   return element;
 }
 function navigate(page,keepFilters=false){
-  if(['profile','report','community','my-reports','government','audit'].includes(page)&&!data){
+  if(['updates','profile','report','community','my-reports','government','audit'].includes(page)&&!data){
     afterLogin=page;
     page='access';
   }
   if(data?.scope && page==='report') page='community';
   if(!data?.scope && ['government','audit'].includes(page)) page='dashboard';
   if(page==='access' && data) page='dashboard';
+  if(page!=='reset') el('resetPassword').reset();
+  if(!['recover','reset'].includes(page)) el('recover').reset();
+  if(currentPage==='report' && page!=='report') clearReview();
+  if(currentPage==='access'&&page!=='access'){el('login').reset();loginMode()}
+  if(page!=='register')el('register').reset();
+  el('receipt').hidden=true;
   currentPage=page;
   if(page==='projects' && !keepFilters) filterProjects();
   const id=page==='my-reports'?'community':page;
@@ -94,7 +100,7 @@ function jump(id){
     return;
   }
   if(dest.closest('#tab-projects')){
-    el('projectQuery').value='';
+    resetProjectFilters();
     filterProjects();
     navigate('projects');
   }else if(dest.closest('#tab-community')) navigate('community');
@@ -123,17 +129,72 @@ function projectCard(root,p){
   const footer=node(card,'div','project-card-footer');
   node(footer,'button','btn btn-sm btn-outline',translated('View Details →','تفصیل دیکھیں')).onclick=()=>jump(p.target);
 }
+let filters={};
+function resetProjectFilters(){
+  filters={};
+  el('projectQuery').value='';
+  el('sortProjects').selectedIndex=0;
+  el('projectFilters').reset();
+}
+el('showFilters').onclick=()=>{
+  if(!published) return;
+  const form=el('projectFilters');
+  for(const key of ['owner','tag']){
+    const select=form.elements[key];
+    select.replaceChildren(new Option(translated('All','تمام'),''));
+    for(const value of new Set(projectRows(published).map(p=>p[key]).filter(Boolean))) select.add(new Option(value,value));
+  }
+  for(const key of ['owner','tag','min','max']) form.elements[key].value=filters[key]||'';
+  form.elements.max.setCustomValidity('');
+  el('filters').showModal();
+};
+el('projectFilters').oninput=e=>e.currentTarget.elements.max.setCustomValidity('');
+el('projectFilters').onreset=e=>e.currentTarget.elements.max.setCustomValidity('');
+el('projectFilters').onsubmit=e=>{
+  e.preventDefault();
+  const values=Object.fromEntries(new FormData(e.target));
+  if(values.max && +values.max<+values.min){
+    e.target.elements.max.setCustomValidity('Maximum must be at least the minimum');
+    e.target.reportValidity();
+    return;
+  }
+  filters=values;
+  el('filters').close();
+  filterProjects();
+};
+el('closeFilters').onclick=()=>el('filters').close();
+el('sortProjects').onchange=filterProjects;
+el('showDocuments').onclick=()=>{
+  if(!published)return;
+  const root=el('sources');
+  root.replaceChildren();
+  const f=published.finance;
+  for(const p of [f,f.federal,...f.federal.projects,published.procurement]){
+    if(p.source) source(root,p.source,p.title||p.origin);
+  }
+  el('documents').showModal();
+};
+el('closeDocs').onclick=()=>el('documents').close();
 function filterProjects(){
   if(!published) return;
   const query=el('projectQuery').value.toLowerCase().trim();
   const grid=el('directory');
   grid.replaceChildren();
-  for(const p of projectRows(published)){
-    const match=[p.id,p.title,p.owner,p.district,p.area,p.tag].join(' ').toLowerCase().includes(query);
+  const rows=projectRows(published);
+  const order=el('sortProjects').value;
+  if(order==='title') rows.sort((a,b)=>a.title.localeCompare(b.title));
+  if(order==='largest'||order==='smallest')rows.sort((a,b)=>(a.amount-b.amount)*(order==='largest'?-1:1));
+  for(const p of rows){
+    const match=(!filters.owner||filters.owner===p.owner)&&(!filters.tag||filters.tag===p.tag)&&
+      (!filters.min||p.amount>=+filters.min)&&(!filters.max||p.amount<=+filters.max)&&[p.id,p.title,p.owner,p.district,p.area,p.tag].join(' ').toLowerCase().includes(query);
     if(match) projectCard(grid,p);
     if(el(p.target)) el(p.target).hidden=!match;
   }
-  if(!grid.children.length) add(grid,'p',translated('No matching projects.','کوئی منصوبہ نہیں ملا۔'));
+  el('resultCount').textContent=translated('Peshawar','پشاور')+' · '+grid.children.length+' / '+rows.length;
+  if(!grid.children.length){
+    add(grid,'p',translated('No projects match filters.','کوئی منصوبہ نہیں ملا۔'));
+    add(grid,'button',translated('Clear filters','فلٹر ہٹائیں')).onclick=()=>{resetProjectFilters();filterProjects()};
+  }
 }
 function compare(){
   const root=el('comparison');
@@ -251,6 +312,7 @@ function drawDashboard(records){
     }
   }
   if(!el('audit').children.length) add(el('audit'),'p','No visible case events.');
+  filterAudit();
   for(const tab of tabs){
     if(tab.classList.contains('gov-only-tab')) tab.hidden=!records.scope;
     if(['report','my-reports'].includes(tab.dataset.tab)) tab.hidden=!!records.scope;
@@ -266,9 +328,11 @@ async function showPublic(){
     const r=await fetch('/public/finance');
     if(!r.ok) throw Error();
     const records=await r.json();
+    el('offline').hidden=true;
     if(!data) drawDashboard(records);
   }catch{
     if(!data){
+      el('offline').hidden=false;
       el('featuredProjectsGrid').replaceChildren();
       node(el('featuredProjectsGrid'),'button','btn btn-outline','Retry loading public records').onclick=showPublic;
     }
@@ -338,13 +402,39 @@ const topbar=document.querySelector('.top-bar');
 new ResizeObserver(()=>document.documentElement.style.setProperty('--bar-height',topbar.offsetHeight+'px')).observe(topbar);
 showPublic();
 
-el('updates').onclick=()=>{
-  navigate('community');
-  if(data){
-    el('filter').value='Unread';
-    render();
+function filterAudit(){
+  const query=el('auditSearch').value.trim().toLowerCase();
+  for(const row of el('audit').children) row.hidden=!row.textContent.toLowerCase().includes(query);
+}
+el('auditSearch').oninput=filterAudit;
+function renderUpdates(){
+  const root=el('updateFeed');
+  root.replaceChildren();
+  const feed=data.cases.filter(c=>c.following||c.mine||c.assignedToMe).sort((a,b)=>b.updated-a.updated);
+  el('updates').classList.toggle('has-unread',feed.some(c=>c.unread));
+  for(const c of feed){
+    const item=node(root,'article','card');
+    add(item,'small',date(c.updated)+' · '+c.id);
+    add(item,'h3',c.service+' · '+c.area);
+    add(item,'p',c.timeline.at(-1)?.kind||c.status);
+    const button=add(item,'button',translated('View report','شکایت دیکھیں'));
+    button.onclick=()=>{
+      navigate(c.mine?'my-reports':'community');
+      el('search').value=c.id;
+      render();
+      el('cases').scrollIntoView({block:'start'});
+    };
+    if(c.unread&&!data.scope)command(item,translated('Mark read','پڑھ لیا'),'follow',{id:c.id,enabled:true});
   }
-};
+  if(!feed.length)add(root,'p',translated('No updates yet. Follow a report for updates.','ابھی کوئی نئی اطلاع نہیں۔'));
+}
+el('updates').onclick=()=>navigate('updates');
+window.addEventListener('offline',()=>el('offline').hidden=false);
+bind(el('retryConnection'),'click',async()=>{
+  if(data)return refresh();
+  published=null;
+  await showPublic();
+});
 
 el('accountLanguage').onclick=()=>el('langToggleBtn').click();
 document.querySelector('.switch-language').onclick=()=>el('langToggleBtn').click();

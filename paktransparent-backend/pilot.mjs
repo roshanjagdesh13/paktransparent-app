@@ -2,11 +2,12 @@ import {DatabaseSync} from 'node:sqlite';
 import {createServer} from 'node:http';
 import {randomBytes, randomUUID, createHash, createHmac, argon2, timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import {check, field, priority, sequence, levels, assess} from './domain.mjs';
 import {region, mandates, finance, procurement} from './peshawar.mjs';
 import {quarantine} from './evidence.mjs';
 import {monitor,projectFields} from './monitor.mjs';
+import {proposals} from './proposals.mjs';
 
 const digest = v => createHash('sha256').update(v).digest('hex');
 const derive = (password,salt) => promisify(argon2)('argon2id',{
@@ -51,12 +52,15 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
       PRIMARY KEY(id,name));
     CREATE TABLE IF NOT EXISTS updates(id REFERENCES cases(id),at INTEGER,kind TEXT);
     CREATE INDEX IF NOT EXISTS feed ON updates(id);
+    CREATE TABLE IF NOT EXISTS recovery(name TEXT PRIMARY KEY REFERENCES users(name), digest TEXT NOT NULL, expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS access_requests(name TEXT PRIMARY KEY REFERENCES users(name), department TEXT NOT NULL, submitted INTEGER NOT NULL);
   `);
   const one=(sql,...args)=>db.prepare(sql).get(...args);
   const all=(sql,...args)=>db.prepare(sql).all(...args);
   const run=(sql,...args)=>db.prepare(sql).run(...args);
   const vault=quarantine(db,evidenceKey,clock);
   const projects=monitor(db,clock);
+  const drafts=proposals(db,clock);
   for(const r of mandates) run('INSERT OR IGNORE INTO routes VALUES(?,?,?,?,?)',r.area,r.service,r.owner,r.reviewer,r.hours);
   function transaction(fn){
     db.exec('BEGIN IMMEDIATE');
@@ -70,6 +74,7 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
   function sweep(){
     transaction(()=>{
       run('DELETE FROM sessions WHERE expires<=?',clock());
+      run('DELETE FROM recovery WHERE expires<=?',clock());
       for(const c of all("SELECT * FROM cases WHERE escalated=0 AND due<=? AND status NOT IN ('Awaiting verification','Resolved','Closed')",clock())){
         run('UPDATE cases SET escalated=1 WHERE id=?',c.id);
         event(c.id,'system','Escalated to '+c.reviewer);
@@ -93,7 +98,25 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
   function verify(name){
     check(run('UPDATE users SET verified=1 WHERE name=? AND scope IS NULL',name).changes);
   }
+  // Operator-only CLI. Never expose token issuance on the network.
+  function issueRecovery(name){
+    check(one('SELECT 1 FROM users WHERE name=? AND scope IS NULL',name),'Citizen account required');
+    const code=randomBytes(24).toString('base64url');
+    run('INSERT OR REPLACE INTO recovery VALUES(?,?,?)',name,digest(code),clock()+600000);
+    return code;
+  }
   async function api(path,b,key){
+    if(path==='/reset-password'){
+      const name=field(b.name,3,40),proof=digest(field(b.code,32,32)),password=field(b.password,12,128);
+      check(one('SELECT 1 FROM recovery WHERE name=? AND digest=? AND expires>?',name,proof,clock()),'Invalid or expired recovery code',403);
+      const salt=randomBytes(16),hash=await derive(password,salt);
+      return transaction(()=>{
+        check(run('DELETE FROM recovery WHERE name=? AND digest=? AND expires>?',name,proof,clock()).changes,'Invalid or expired recovery code',403);
+        check(run('UPDATE users SET salt=?,hash=? WHERE name=? AND scope IS NULL',salt,hash,name).changes,'Citizen account required',403);
+        run('DELETE FROM sessions WHERE name=?',name);
+        return {changed:true};
+      });
+    }
     if(path==='/register'){
       check(Object.keys(b).every(k=>['name','password'].includes(k)));
       await register(field(b.name),b.password);
@@ -123,6 +146,7 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
         check(one('SELECT 1 FROM sessions WHERE key=? AND expires>?',key,clock()),'Sign in again',401);
         check(run('UPDATE users SET salt=?,hash=? WHERE name=? AND hash=?',salt,hash,u.name,u.hash).changes,'Sign in again',401);
         run('DELETE FROM sessions WHERE name=?',u.name);
+        run('DELETE FROM recovery WHERE name=?',u.name);
         return {changed:true};
       });
     }
@@ -131,6 +155,15 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
       .map(r=>({...mandates.find(m=>m.area===r.area && m.service===r.service),...r}));
     const level=levels.indexOf(b.level);
     const citizen=!u.scope;
+    if(path==='/request-access'){
+      check(citizen,'Citizen account required',403);
+      const department=field(b.department);
+      check(routes.some(r=>r.owner===department),'Unknown department');
+      run('INSERT OR REPLACE INTO access_requests VALUES(?,?,?)',u.name,department,clock());
+      return {requested:true};
+    }
+    if(path==='/proposal') return drafts.submit(u,b,routes);
+    if(path==='/proposal-review') return drafts.decide(u,b);
     const hazards=['None reported','Open excavation','Unsafe road surface','Contaminated water','Other immediate danger'];
     const publicReplies=['Site inspection requested','Work crew dispatched','Repair scheduled','Further assessment needed','Work delayed pending materials'];
     if(path==='/desk'){
@@ -173,6 +206,8 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
           ...priority(c,votes,index>=4?latest?.at??clock():clock(),affected,hazard)};
       });
       return {scope:u.scope,verified:!!u.verified,routes,levels,hazards,publicReplies,cases,region,finance,procurement,
+        proposals:drafts.list(u),
+        request:citizen?one('SELECT department,submitted FROM access_requests WHERE name=?',u.name):null,
         schemes:all('SELECT * FROM schemes').map(s=>projects.read(s,u))};
     }
     if(['/inspect','/finance','/review','/progress'].includes(path)){
@@ -315,10 +350,16 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
   const assets=new Map([
     ['/','desk.html'],['/desk.js','desk.js'],['/navigation.js','navigation.js'],
     ['/styles.css','public/styles.css'],['/desk.css','desk.css'],['/stitch.css','stitch.css'],
+    ['/portfolio.js','portfolio.js'],
+    ['/guide.js','guide.js'],
     ...['inter.woff2','notonastaliqurdu.woff2','manrope.woff2','commissioner.woff2','symbols.ttf']
       .map(font=>['/fonts/'+font,'fonts/'+font])
   ]);
   const cache=new Map();
+  for(const id of ['01','02','03','04']){
+    const file='../paktransparent_flutter/assets/images/stitch-'+id+'.png';
+    if(existsSync(new URL(file,import.meta.url))) assets.set('/guide/'+id+'.png',file);
+  }
   const server=createServer(async(req,res)=>{
     const send=(status,data)=>{
       res.writeHead(status,{'Content-Type':'application/json'});
@@ -335,17 +376,20 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
       if(req.method==='GET' && req.url==='/health'){
         return send(200,{ready:!!one('SELECT 1 FROM routes LIMIT 1')});
       }
+      if(req.method==='GET' && /^\/guide\/0[1-4]\.png$/.test(req.url) && !assets.has(req.url)){
+        res.writeHead(204);return res.end();
+      }
       if(req.method==='GET' && assets.has(req.url)){
         const file=assets.get(req.url);
         const type=file.split('.').pop();
         const font=type==='woff2'||type==='ttf';
-        res.setHeader('Content-Type',font?'font/'+type:'text/'+({html:'html',css:'css',js:'javascript'})[type]+'; charset=utf-8');
+        res.setHeader('Content-Type',type==='png'?'image/png':font?'font/'+type:'text/'+({html:'html',css:'css',js:'javascript'})[type]+'; charset=utf-8');
         if(font) res.setHeader('Cache-Control','private, max-age=604800');
         if(!cache.has(file)) cache.set(file,readFileSync(new URL(file,import.meta.url)));
         return res.end(cache.get(file));
       }
       check(req.method==='POST' && /^application\/json(?:;|$)/i.test(req.headers['content-type']||''),'JSON POST required',415);
-      const auth=['/login','/register','/password'].includes(req.url);
+      const auth=['/login','/register','/password','/reset-password'].includes(req.url);
       const bucket=req.socket.remoteAddress+auth;
       let limit=limits.get(bucket);
       if(!limit || clock()>=limit.until) limits.set(bucket,limit={until:clock()+60000,n:0});
@@ -376,7 +420,7 @@ export function pilot(file='pilot.sqlite', clock=Date.now, {fixtures=false,evide
     }
     check(run('INSERT OR IGNORE INTO schemes VALUES(?,?,?,?)',id,owner,JSON.stringify(data),clock()).changes,'Duplicate scheme');
   }
-  return {server,db,sweep,register,verify,publish,vault};
+  return {server,db,sweep,register,verify,publish,vault,issueRecovery};
 }
 
 if(import.meta.main){
@@ -386,6 +430,8 @@ if(import.meta.main){
     check(scope && process.env.PT_SECRET);
     await app.register(field(name),process.env.PT_PASSWORD,scope,process.env.PT_SECRET);
   }else if(cmd==='verify') app.verify(field(name));
+  else if(cmd==='recover') console.log(app.issueRecovery(field(name)));
+  else if(cmd==='requests') console.table(app.db.prepare('SELECT * FROM access_requests ORDER BY submitted').all());
   else if(cmd==='publish') app.publish(JSON.parse(readFileSync(name,'utf8')));
   else if(cmd==='check-evidence') console.log('Chain head',app.vault.inspect());
   else{

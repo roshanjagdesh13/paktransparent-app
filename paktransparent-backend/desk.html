@@ -93,6 +93,17 @@
   <main class="main-content container">
 
 <p id="notice" role="status"></p>
+<div id="offline" class="card" hidden role="status">
+  <h2 data-en="No Internet Connection" data-ur="رابطہ نہیں ہے">No Internet Connection</h2>
+  <p data-en="Displayed records may be out of date. Check your connection before submitting changes." data-ur="ریکارڈ پرانا ہو سکتا ہے۔ تبدیلی سے پہلے رابطہ چیک کریں۔">Displayed records may be out of date. Check your connection before submitting changes.</p>
+  <button id="retryConnection" class="btn btn-outline" data-en="Retry Connection" data-ur="دوبارہ کوشش">Retry Connection</button>
+</div>
+<section id="tab-updates" class="tab-panel">
+  <div class="section-header"><h2 data-en="Notifications" data-ur="اطلاعات">Notifications</h2>
+    <button id="refreshUpdates" class="btn btn-outline" data-en="Refresh" data-ur="تازہ کریں">Refresh</button>
+  </div>
+  <div id="updateFeed"></div>
+</section>
     <section id="tab-dashboard" class="tab-panel active">
       
       <div class="location"><span class="symbol" aria-hidden="true">location_on</span><span data-en="Peshawar Pilot" data-ur="پشاور پائلٹ">Peshawar Pilot</span>
@@ -112,9 +123,41 @@
         <div class="loading-spinner">Loading projects...</div>
       </div>
       <p class="pilot-note" data-en="Local pilot · Use fictional details only. Reports stay on this server." data-ur="مقامی آزمائش۔ صرف فرضی معلومات درج کریں۔">Local pilot · Use fictional details only. Reports stay on this server.</p>
+      <button id="openGuide" class="btn btn-outline" data-en="How it works" data-ur="رہنمائی">How it works</button>
     </section>
 
-<section id="tab-projects" class="tab-panel"><div class="section-header"><h2>Public Development Projects Directory</h2></div><div class="filter-toolbar"><input class="form-control" id="projectQuery" type="search" placeholder="Search by project, location, department or ID" aria-label="Search projects"></div><div class="projects-grid" id="directory"></div><div id="records"></div><h2 id="work">Project monitoring</h2><div id="schemes"></div></section>
+<section id="tab-projects" class="tab-panel">
+  <div class="section-header">
+    <div><h2 data-en="Public Projects" data-ur="عوامی منصوبے">Public Projects</h2><p id="resultCount" aria-live="polite"></p></div>
+    <button class="btn btn-outline" id="showDocuments" data-en="Public Documents" data-ur="عوامی دستاویزات">Public Documents</button>
+  </div>
+  <div class="tools">
+    <input class="form-control" id="projectQuery" type="search" placeholder="Search by project, location, department or ID" aria-label="Search projects">
+    <button class="btn btn-outline" id="showFilters" data-en="Filter Projects" data-ur="فلٹر">Filter Projects</button>
+    <select id="sortProjects" aria-label="Sort projects"><option value="default">Sort</option><option value="title">A–Z</option><option value="largest">Amount · high to low</option><option value="smallest">Amount · low to high</option></select>
+  </div>
+  <dialog class="card sheet" id="filters" aria-labelledby="filterHeading">
+    <form id="projectFilters">
+      <div class="section-header"><h2 id="filterHeading" data-en="Filter Projects" data-ur="منصوبے تلاش کریں">Filter Projects</h2>
+        <button type="reset" class="btn btn-outline" data-en="Reset all" data-ur="سب ہٹائیں">Reset all</button>
+      </div>
+      <p>Khyber Pakhtunkhwa · Peshawar</p>
+      <label>Department<select name="owner"></select></label>
+      <label>Record type<select name="tag"></select></label>
+      <label>Minimum amount (PKR)<input type="number" min="0" name="min"></label>
+      <label>Maximum amount (PKR)<input type="number" min="0" name="max"></label>
+      <div class="proposal-actions">
+        <button type="button" class="btn btn-outline" id="closeFilters" data-en="Cancel" data-ur="منسوخ">Cancel</button>
+        <button class="btn btn-primary" data-en="Apply filters" data-ur="لاگو کریں">Apply filters</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="documents" class="card sheet" aria-labelledby="docHeading">
+    <div class="section-header"><h2 id="docHeading" data-en="Public Documents" data-ur="عوامی دستاویزات">Public Documents</h2>
+      <button class="btn btn-outline" id="closeDocs" data-en="Close" data-ur="بند کریں">Close</button></div>
+    <div id="sources"></div>
+  </dialog>
+  <div class="projects-grid" id="directory"></div><div id="records"></div><h2 id="work">Project monitoring</h2><div id="schemes"></div></section>
 <section id="tab-comparison" class="tab-panel"><div class="section-header"><h2>Budget Comparison</h2></div><div class="comparison-picker-row"><select id="left" class="form-control" aria-label="First organization"></select><select id="right" class="form-control" aria-label="Second organization"></select></div><div class="comparison-grid" id="comparison"></div></section>
 <section id="tab-insights" class="tab-panel"><div class="section-header"><h2>Project Insights</h2><p class="section-desc">Rules-based review signals. AI estimates are unavailable.</p></div><div class="ai-insights-grid" id="insights"></div></section>
 <section id="tab-analytics" class="tab-panel">
@@ -174,8 +217,21 @@
     <div class="form-group"><label for="hazard" data-en="Immediate safety risk" data-ur="فوری خطرہ">Immediate safety risk</label><select id="hazard" name="hazard"></select></div>
 <label>Private description<textarea name="description" required minlength="10" maxlength="1500" placeholder="Describe the issue without personal details"></textarea></label>
 <label><input type="checkbox" name="private" checked> Restrict to my account and assigned desks</label>
-<p>If unchecked, other citizens see the ID, area, service, desk, severity, dates and status. They cannot see your notes.</p><button>Submit report</button></form></div></section>
+<p>If unchecked, other citizens see the ID, area, service, desk, severity, dates and status. They cannot see your notes.</p><button class="btn btn-primary" data-en="Review report" data-ur="شکایت کا جائزہ">Review report</button></form></div>
+<form hidden class="card" id="reviewReport">
+  <div class="section-header">
+    <h2 data-en="Review & Confirm" data-ur="جائزہ اور تصدیق">Review &amp; Confirm</h2>
+    <button type="button" id="editReport" class="btn btn-outline" data-en="Edit" data-ur="ترمیم">Edit</button>
+  </div>
+  <dl id="reportSummary"></dl>
+  <button class="btn btn-primary" data-en="Submit report" data-ur="شکایت درج کریں">Submit report</button>
+</form></section>
 <section id="tab-community" class="tab-panel">
+  <div hidden id="receipt" role="status">
+    <h2 id="receiptTitle"></h2>
+    <p><span data-en="Tracking ID" data-ur="شکایت نمبر">Tracking ID</span> · <bdi id="receiptId"></bdi></p>
+    <button id="trackReceipt" class="btn btn-primary" data-en="Track in My Reports" data-ur="میری شکایات میں دیکھیں">Track in My Reports</button>
+  </div>
   <div class="section-header" id="communityHeading">
     <h2 id="issues" data-en="Community reports" data-ur="عوامی شکایات">Community reports</h2>
   </div>
@@ -216,6 +272,7 @@
       </div>
     </div>
     <div id="metrics"></div><div id="queue"></div>
+    <div id="proposalDesk"></div>
   </section>
 </section>
 <section id="tab-audit" class="tab-panel">
@@ -226,14 +283,62 @@
     </div>
     <button id="refreshAudit" class="btn btn-outline" data-en="Refresh Audit Logs" data-ur="لاگ تازہ کریں">Refresh Audit Logs</button>
   </div>
+  <input class="form-control" type="search" id="auditSearch" aria-label="Search audit history" placeholder="Search ID, action or date">
   <div class="audit-list" id="audit"></div>
 </section>
-<section id="tab-access" class="tab-panel"><div class="section-header"><h2>Secure Access</h2></div><div id="access"><form class="card" id="login"><h2>PakTransparent</h2><p class="section-desc">Citizen &amp; government portal · local pilot</p>
-<label>Alias<input name="name" pattern="[a-z0-9_\-]{3,40}" required placeholder="3–40 lowercase letters, digits, _ or -"></label>
-<label>Password<input name="password" type="password" minlength="12" required placeholder="At least 12 characters"></label>
-<label>Authenticator code · officers only<input name="code" inputmode="numeric" autocomplete="one-time-code"></label>
-<button>Sign in</button><button class="secondary" value="register">Create citizen account</button><button type="button" class="btn btn-outline" data-go="analytics">Explore budgets without signing in</button></form>
+<section id="tab-access" class="tab-panel">
+<div id="access"><form class="card" id="login">
+  <div class="login-brand"><span class="symbol" aria-hidden="true">account_balance</span><strong>Pakistan Transparent</strong></div>
+  <p class="section-desc" data-en="Peshawar Pilot" data-ur="پشاور پائلٹ">Peshawar Pilot</p>
+  <div id="credentials">
+    <h2 data-en="Sign in to continue" data-ur="داخل ہوں">Sign in to continue</h2>
+    <div class="role-picker">
+      <button id="citizenMode" type="button" aria-pressed="true" data-en="Citizen" data-ur="شہری">Citizen</button>
+      <button id="officialMode" type="button" aria-pressed="false" data-en="Official" data-ur="سرکاری اہلکار">Official</button>
+    </div>
+    <p hidden id="restrictedAccess" data-en="Restricted access · Use an assigned officer account and authenticator." data-ur="صرف مجاز افسران کے لیے۔">Restricted access · Use an assigned officer account and authenticator.</p>
+    <label><span data-en="Alias" data-ur="عرف">Alias</span><input name="name" autocomplete="username" pattern="[a-z0-9_\-]{3,40}" required placeholder="3–40 lowercase letters, digits, _ or -"></label>
+    <label><span data-en="Password" data-ur="پاس ورڈ">Password</span><input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required placeholder="At least 12 characters"></label>
+  </div>
+  <div id="challenge" hidden>
+    <h2 data-en="Verify Your Account" data-ur="اکاؤنٹ کی تصدیق">Verify Your Account</h2>
+    <label><span data-en="Six-digit authenticator code" data-ur="چھ ہندسوں کا کوڈ">Six-digit authenticator code</span><input name="code" disabled required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
+    <button type="button" class="btn btn-outline" id="editLogin" data-en="Back" data-ur="واپس">Back</button>
+  </div>
+  <button class="btn btn-primary" type="submit" id="signIn" data-en="Sign in" data-ur="داخل ہوں">Sign in</button>
+  <button class="btn btn-outline" type="button" id="registerMode" data-en="Create citizen account" data-ur="شہری اکاؤنٹ بنائیں">Create citizen account</button>
+  <button type="button" class="btn btn-outline" data-go="analytics" data-en="Explore budgets without signing in" data-ur="بجٹ دیکھیں">Explore budgets without signing in</button></form>
+<button class="btn btn-outline" data-go="recover" data-en="Forgot password?" data-ur="پاس ورڈ بھول گئے؟">Forgot password?</button>
 </div></section>
+<section id="tab-register" class="tab-panel">
+<form id="register" class="card account-form">
+  <h2 data-en="Citizen Registration" data-ur="شہری رجسٹریشن">Citizen Registration</h2>
+  <p data-en="Peshawar Pilot · Use fictional details only" data-ur="صرف فرضی معلومات درج کریں۔">Peshawar Pilot · Use fictional details only</p>
+  <label>Alias<input name="name" autocomplete="username" required pattern="[a-z0-9_\-]{3,40}" placeholder="3–40 lowercase letters, digits, _ or -"></label>
+  <label>Password<input type="password" name="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+  <label>Confirm password<input type="password" name="confirm" required autocomplete="new-password"></label>
+  <button type="submit" class="btn btn-primary" value="register" data-en="Create citizen account" data-ur="شہری اکاؤنٹ بنائیں">Create citizen account</button>
+  <button type="button" class="btn btn-outline" id="cancelRegister" data-en="Back" data-ur="واپس">Back</button>
+</form></section>
+<section id="tab-recover" class="tab-panel">
+  <form class="card account-form" id="recover">
+    <h2 data-en="Recover Password" data-ur="پاس ورڈ کی بحالی">Recover Password</h2>
+    <p data-en="Ask your local operator for a single-use citizen recovery code after identity verification. It expires in ten minutes." data-ur="شناخت کی تصدیق کے بعد مقامی منتظم سے دس منٹ کے لیے کارآمد کوڈ حاصل کریں۔">Ask your local operator for a single-use citizen recovery code after identity verification. It expires in ten minutes.</p>
+    <label>Alias<input name="name" required pattern="[a-z0-9_\-]{3,40}" autocomplete="username"></label>
+    <label>Recovery code<input name="code" required minlength="32" maxlength="32" autocomplete="one-time-code"></label>
+    <button class="btn btn-primary" data-en="Continue" data-ur="جاری رکھیں">Continue</button>
+    <button class="btn btn-outline" type="button" data-go="access" data-en="Cancel" data-ur="منسوخ">Cancel</button>
+  </form>
+</section>
+<section id="tab-reset" class="tab-panel">
+  <form class="card account-form" id="resetPassword">
+    <h2 data-en="Create New Password" data-ur="نیا پاس ورڈ بنائیں">Create New Password</h2>
+    <label>New password · 12–128 characters<input type="password" name="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+    <label>Confirm new password<input type="password" name="confirm" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+    <button class="btn btn-primary" data-en="Reset password" data-ur="پاس ورڈ تبدیل کریں">Reset password</button>
+    <button class="btn btn-outline" type="button" data-go="recover" data-en="Back" data-ur="واپس">Back</button>
+  </form>
+</section>
 <section id="tab-profile" class="tab-panel">
   <div class="section-header"><h2 data-en="Profile" data-ur="پروفائل">Profile</h2></div>
   <div class="card"><h3 id="accountAlias"></h3><p id="accountRole"></p>
@@ -244,6 +349,13 @@
     <button class="btn btn-outline" id="accountLanguage" data-en="Switch to Urdu" data-ur="انگریزی منتخب کریں">Switch to Urdu</button>
     <label><input type="checkbox" id="reduceMotion"> <span data-en="Reduce motion" data-ur="حرکت کم کریں">Reduce motion</span></label>
   </div>
+  <form class="card" id="requestAccess">
+    <h3 data-en="Official Access Request" data-ur="سرکاری رسائی کی درخواست">Official Access Request</h3>
+    <p data-en="Approval required. This request grants no permissions." data-ur="منظوری درکار ہے۔ درخواست سے رسائی نہیں ملتی۔">Approval required. This request grants no permissions.</p>
+    <label>Department<select id="department" required></select></label>
+    <p id="requested"></p>
+    <button class="btn btn-primary" data-en="Request access" data-ur="درخواست جمع کریں">Request access</button>
+  </form>
   <form class="card" id="changePassword">
     <h3 data-en="Change password" data-ur="پاس ورڈ تبدیل کریں">Change password</h3>
     <label><span data-en="Current password" data-ur="موجودہ پاس ورڈ">Current password</span><input type="password" name="current" autocomplete="current-password" minlength="12" maxlength="128" required></label>
@@ -259,4 +371,5 @@
   </div>
   <div class="modal-body" id="projectDetailModalBody"></div>
 </dialog>
-<script src="/desk.js"></script><script src="/navigation.js"></script></body></html>
+<dialog id="guide" aria-label="Pakistan Transparent"></dialog>
+<script src="/desk.js"></script><script src="/portfolio.js"></script><script src="/navigation.js"></script><script src="/guide.js"></script></body></html>

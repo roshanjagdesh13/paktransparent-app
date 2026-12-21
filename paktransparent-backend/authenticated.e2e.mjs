@@ -1,5 +1,7 @@
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
+import {join} from 'node:path';
 import {pilot,otp} from './pilot.mjs';
 import {procurement} from './peshawar.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright-core');
@@ -16,9 +18,31 @@ try {
     items:[{name:'Test surface',unit:'m',target:100,verified:0,record:'Test',weight:100}]});
   const p=await browser.newPage({reducedMotion:'reduce'});
   const errors=[];
+  async function capture(screen){
+    if(!process.env.PT_SCREENSHOTS)return;
+    mkdirSync(process.env.PT_SCREENSHOTS,{recursive:true});
+    await p.evaluate(()=>document.fonts.ready);
+    await p.screenshot({path:join(process.env.PT_SCREENSHOTS,screen+'.png')});
+  }
   p.setDefaultTimeout(6000);
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto('http://127.0.0.1:'+app.server.address().port);
+  if(process.env.PT_SCREENSHOTS){
+    await p.setViewportSize({width:390,height:884});
+    await p.click('#openGuide');
+    for(const screen of ['01','02','03','04']){
+      await p.evaluate(()=>document.querySelector('#guide img')?.decode().catch(()=>{}));
+      await capture(screen);
+      await p.click('#guide footer button');
+    }
+    await capture('05');
+    await p.click('#registerMode');
+    await capture('06');
+    await p.click('#cancelRegister');
+    await p.click('[data-go="recover"]');
+    await capture('09');
+    await p.click('#recover [data-go="access"]');
+  }
   const click=text=>p.locator('main').getByRole('button',{name:text,exact:true}).click();
   const tab=id=>p.locator('[data-tab="'+id+'"]').click();
   async function submit(label){
@@ -35,22 +59,37 @@ try {
     await p.click('#enter');
     await p.fill('#login [name=name]',name);
     await p.fill('#login [name=password]',password);
-    if(scope) await p.fill('#login [name=code]',otp(secret,Math.floor(now/30000)));
-    await submit('Sign in');
+    if(scope){
+      await p.click('#officialMode');
+      await click('Sign in');
+      await capture('08');
+      await p.fill('#login [name=code]',otp(secret,Math.floor(now/30000)));
+    }
+    await submit(scope?'Verify':'Sign in');
     if(name==='reporter'){
       await tab('report');
       await p.selectOption('#service',{label:'Peshtakhara / '+service});
       await p.fill('#report textarea','Test issue near roundabout');
       await p.uncheck('#report [type=checkbox]');
+      await capture('17');
+      await click('Review report');
+      await p.waitForSelector('#reportSummary');
+      await capture('18');
       await submit('Submit report');
       await p.waitForSelector('#cases .badge');
+      await capture('19');
+      await tab('dashboard');
+      await p.click('#updates');
+      await p.waitForSelector('#updateFeed article');
+      await capture('25');
+      await p.click('#updateFeed button');
       await click('+ File New Complaint');
       await p.waitForSelector('#report');
       await tab('my-reports');
       await p.selectOption('#filter','Latest');
       await p.waitForSelector('#communityHeading');
     }
-    for(const width of [320,360,768,1024,1440]){
+    for(const width of [320,360,390,768,1024,1440]){
       await p.setViewportSize({width,height:820});
       for(const lang of ['en','ur']){
         await p.evaluate(()=>document.fonts.ready);
@@ -64,6 +103,12 @@ try {
             }).slice(0,4).map(x=>x.id||x.className||x.tagName);
           });
           if(issues.length) errors.push([name,width,lang,id,issues]);
+          if(width===390&&process.env.PT_SCREENSHOTS){
+            const ids=name==='reporter'?{dashboard:'11',projects:'12',comparison:'21',insights:'22',analytics:'23',scanner:'24',profile:'26'}:
+              name==='works'?{government:'29',community:'35',profile:'41',audit:'37',analytics:'40'}:{};
+            if(ids[id]&&lang==='en')await capture(ids[id]);
+            if(name==='reporter'&&lang==='ur'&&id==='dashboard')await capture('28');
+          }
         }
         await p.click('#langToggleBtn:visible, .switch-language:visible');
       }
@@ -88,6 +133,29 @@ try {
       await tab('audit');
       await submit('Refresh Audit Logs');
       await p.waitForSelector('.audit-action-tag');
+      await tab('government');
+      await p.setViewportSize({width:390,height:884});
+      await click('+ Create');
+      let stepNumber=0;
+      for(const step of [{title:'Sample road',description:'Resurface test road'},
+        {budget:'3500',fund:'District'},{start:'2027-01-01',deadline:'2027-05-01',contractor:'Example firm'},
+        {reference:'PC-1 sample'}]){
+        for(const [name,value] of Object.entries(step)) await p.fill('#proposalDesk [name='+name+']',value);
+        await capture('31'+'abcd'[stepNumber++]);
+        await click('Continue');
+      }
+      await capture('31e');
+      await submit('Submit proposal');
+      await p.waitForSelector('#proposalDesk article:has-text("Sample road")');
+    }
+    if(name==='audit'){
+      await tab('government');
+      await p.setViewportSize({width:390,height:884});
+      await capture('34');
+      await p.selectOption('#proposalDesk select','Approved');
+      await p.fill('#proposalDesk textarea','Review complete');
+      await submit('Review proposal');
+      await p.waitForSelector('#proposalDesk .badge:has-text("Approved")');
     }
     await tab('projects');
     const inputs=p.locator('#schemes form input');

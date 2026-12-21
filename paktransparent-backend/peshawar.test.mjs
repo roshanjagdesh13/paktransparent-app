@@ -41,6 +41,24 @@ test('Peshawar intake → routing → community → linked inspection → review
   }
   const [author,neighbor,checker,works,engineer,utility,financeUser,audit,colleague]=accounts;
   const desk=token=>post(token,'desk');
+  const proposal={title:'Sample road',description:'Resurface test road',area,service,
+    budget:3500,fund:'District',start:'2027-01-01',deadline:'2027-05-01',
+    contractor:'Example firm',reference:'PC-1 sample'};
+  await post(author,'proposal',proposal,403);
+  await post(utility,'proposal',proposal,403);
+  await post(works,'proposal',{...proposal,budget:-1},400);
+  await post(works,'proposal',{...proposal,deadline:'2026-01-01'},400);
+  const request=await post(works,'proposal',proposal);
+  await post(works,'proposal',proposal,409);
+  assert.deepEqual((await desk(author)).proposals,[]);
+  assert.deepEqual((await desk(utility)).proposals,[]);
+  assert.equal((await desk(audit)).proposals[0].budget,3500);
+  const approval={id:request.id,decision:'Approved',note:'Reviewed in test'};
+  await post(works,'proposal-review',approval,403);
+  await post(audit,'proposal-review',approval);
+  await post(audit,'proposal-review',approval,409);
+  assert.equal((await desk(works)).proposals[0].state,'Approved');
+  assert.equal((await desk(author)).schemes.length,0);
   assert.ok((await desk(author)).routes.every(r=>!r.area.startsWith('Demo')));
   assert.equal((await desk(author)).routes.find(r=>r.project)?.owner,'National Highway Authority');
   const input={area:'Peshtakhara',service,private:false,level:'Low',hazard:'Open excavation',description:'Test issue near roundabout'};

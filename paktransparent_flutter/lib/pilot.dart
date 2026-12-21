@@ -4,6 +4,9 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
 import 'pilot_explorer.dart';
+import 'proposal_desk.dart';
+import 'guide.dart';
+import 'account_form.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -25,6 +28,7 @@ class _CitizenPilotState extends State<CitizenPilot> {
     followRedirects: false,
   ));
   final alias = TextEditingController();
+  final otp = TextEditingController();
   final password = TextEditingController();
   final description = TextEditingController();
   Map<String, dynamic>? desk;
@@ -78,7 +82,7 @@ class _CitizenPilotState extends State<CitizenPilot> {
 
   @override
   void dispose() {
-    for (final c in [alias, password, description]) {
+    for (final c in [alias, password, description, otp]) {
       c.dispose();
     }
     client.close(force: true);
@@ -86,6 +90,7 @@ class _CitizenPilotState extends State<CitizenPilot> {
   }
 
   void clearSession() {
+    otp.clear();
     desk = null;
     token = '';
     description.clear();
@@ -129,17 +134,84 @@ class _CitizenPilotState extends State<CitizenPilot> {
     }
   }
 
+  Future<void> account(BuildContext context, AccountAction action) async {
+    final departments = <String>{};
+    if (desk != null)
+      for (final r in desk!['routes'])
+        if (r['owner'] != null) departments.add(r['owner']);
+    final values = await accountForm(context, action, urdu,
+        departments: departments.toList()..sort());
+    if (!mounted || values == null) return;
+    await run(() async {
+      if (action == AccountAction.request) {
+        await post('request-access', values);
+        await refresh();
+      } else {
+        await post(
+            action == AccountAction.recover ? 'reset-password' : 'password',
+            values);
+        clearSession();
+        message = tr('Password updated. Sign in again.',
+            'پاس ورڈ تبدیل ہوگیا۔ دوبارہ داخل ہوں۔');
+      }
+    });
+  }
+
   Future<void> refresh() async {
-    desk = await post('desk');
+    final session = token;
+    final result = await post('desk');
+    if (!mounted || session != token) return;
+    desk = result;
     if (route >= desk!['routes'].length) route = 0;
   }
 
   Future<void> signIn(bool create) async {
-    final body = {'name': alias.text.trim(), 'password': password.text};
+    final body = {
+      'name': alias.text.trim(),
+      'password': password.text,
+      if (official) 'code': otp.text.trim()
+    };
     if (create) await post('register', body);
     token = (await post('login', body))['token'];
+    otp.clear();
     password.clear();
     await refresh();
+  }
+
+  Future<void> reviewReport(BuildContext context) async {
+    final selected = desk!['routes'][route];
+    if (description.text.trim().length < 10) {
+      setState(() => message =
+          tr('Write at least 10 characters.', 'کم از کم ۱۰ حروف لکھیں۔'));
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+                title: Text(tr('Review & Confirm', 'جائزہ اور تصدیق')),
+                scrollable: true,
+                content: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                          '${selected["area"]} · ${label(selected["service"])}'),
+                      Text('${label(severity)} · ${label(hazard)}'),
+                      Text(restricted
+                          ? tr('Restricted', 'محدود')
+                          : tr('Shared metadata · private notes',
+                              'عوامی معلومات · نجی تفصیل')),
+                      const Divider(),
+                      Text(description.text)
+                    ]),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(dialog, false),
+                      child: Text(tr('Edit', 'ترمیم'))),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(dialog, true),
+                      child: Text(tr('Submit', 'جمع کریں')))
+                ]));
+    if (mounted && confirmed == true) await run(submit);
   }
 
   Future<void> submit() async {
@@ -379,6 +451,9 @@ class _CitizenPilotState extends State<CitizenPilot> {
                               NavigationDestination(
                                   icon: const Icon(Icons.home),
                                   label: tr('Home', 'گھر')),
+                              NavigationDestination(
+                                  icon: const Icon(Icons.person_outline),
+                                  label: tr('Profile', 'پروفائل')),
                             ]),
                   appBar: AppBar(
                       title: desk == null
@@ -420,6 +495,53 @@ class _CitizenPilotState extends State<CitizenPilot> {
                             if (message.isNotEmpty) SelectableText(message),
                             if (desk == null)
                               ...access(context)
+                            else if (page == 4) ...[
+                              Text(alias.text,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall),
+                              Text(desk!['scope'] ?? tr('Citizen', 'شہری')),
+                              if (desk!['scope'] == null) ...[
+                                if (desk!['request'] != null)
+                                  Text(
+                                      '${tr("Requested", "درخواست")} · ${desk!["request"]["department"]}'),
+                                ListTile(
+                                    title: Text(tr('Official Access Request',
+                                        'سرکاری رسائی کی درخواست')),
+                                    onTap: () =>
+                                        account(context, AccountAction.request))
+                              ],
+                              ListTile(
+                                  leading: const Icon(Icons.lock_outline),
+                                  title: Text(tr(
+                                      'Change password', 'پاس ورڈ تبدیل کریں')),
+                                  onTap: () =>
+                                      account(context, AccountAction.password)),
+                              SwitchListTile(
+                                  title: Text(tr('Urdu', 'اردو')),
+                                  value: urdu,
+                                  onChanged: (value) =>
+                                      setState(() => urdu = value)),
+                            ] else if (page == 3 && desk!['scope'] != null)
+                              ProposalDesk(
+                                  desk: desk!,
+                                  urdu: urdu,
+                                  save: (path, body) async {
+                                    final session = token;
+                                    try {
+                                      await post(path, body);
+                                      if (!mounted || session != token) return;
+                                      await refresh();
+                                      if (mounted) setState(() {});
+                                    } on DioException catch (e) {
+                                      if (mounted &&
+                                          session == token &&
+                                          e.response?.statusCode == 401) {
+                                        setState(clearSession);
+                                      }
+                                      rethrow;
+                                    }
+                                  })
                             else if (page == 3)
                               ...home(context)
                             else if (page == 1)
@@ -462,7 +584,8 @@ class _CitizenPilotState extends State<CitizenPilot> {
                                                 () => area = on ? name : null)),
                                     ]),
                                   ]),
-                              if (desk!['routes'].isNotEmpty)
+                              if (desk!['scope'] == null &&
+                                  desk!['routes'].isNotEmpty)
                                 ExpansionTile(
                                   initiallyExpanded: reporting,
                                   title: Text(
@@ -523,8 +646,9 @@ class _CitizenPilotState extends State<CitizenPilot> {
                                         onChanged: (v) =>
                                             setState(() => restricted = v)),
                                     FilledButton(
-                                        onPressed: () => run(submit),
-                                        child: Text(tr('Submit', 'جمع کریں'))),
+                                        onPressed: () => reviewReport(context),
+                                        child: Text(tr('Review report',
+                                            'شکایت کا جائزہ'))),
                                   ],
                                 ),
                               if (area != null)
@@ -602,6 +726,7 @@ class _CitizenPilotState extends State<CitizenPilot> {
           selected: {official},
           onSelectionChanged: (v) => setState(() {
                 official = v.first;
+                otp.clear();
                 password.clear();
               })),
       const SizedBox(height: 24),
@@ -613,8 +738,8 @@ class _CitizenPilotState extends State<CitizenPilot> {
                     message = 'Could not open the officer desk.';
                 }),
             child:
-                Text(tr('Open government web portal', 'سرکاری پورٹل کھولیں')))
-      else ...[
+                Text(tr('Open government web portal', 'سرکاری پورٹل کھولیں'))),
+      ...[
         TextField(
             controller: alias,
             decoration: InputDecoration(
@@ -632,14 +757,30 @@ class _CitizenPilotState extends State<CitizenPilot> {
                         Icon(masked ? Icons.visibility_off : Icons.visibility)),
                 labelText: tr('Password (12+ characters)',
                     'پاس ورڈ (کم از کم ۱۲ حروف)'))),
+        if (official)
+          TextField(
+              controller: otp,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              decoration: InputDecoration(
+                  labelText: tr('Authenticator code', 'تصدیقی کوڈ'))),
         const SizedBox(height: 24),
         ElevatedButton(
             onPressed: () => run(() => signIn(false)),
             child: Text(tr('Sign in', 'داخل ہوں'))),
-        TextButton(
-            onPressed: () => run(() => signIn(true)),
-            child: Text(tr('Create citizen account', 'شہری اکاؤنٹ بنائیں')))
+        if (!official)
+          TextButton(
+              onPressed: () => run(() => signIn(true)),
+              child: Text(tr('Create citizen account', 'شہری اکاؤنٹ بنائیں')))
       ],
+      if (!official)
+        TextButton(
+            onPressed: () => account(context, AccountAction.recover),
+            child: Text(tr('Forgot password?', 'پاس ورڈ بھول گئے؟'))),
+      TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => WelcomeGuide(urdu: urdu))),
+          child: Text(tr('How it works', 'رہنمائی'))),
       Text(
           tr('Local pilot only. Use fictional details.',
               'صرف آزمائش کے لیے۔ فرضی معلومات استعمال کریں۔'),

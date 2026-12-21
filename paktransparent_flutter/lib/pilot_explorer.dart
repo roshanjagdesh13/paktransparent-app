@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 typedef JsonMap = Map<String, dynamic>;
 
-class PublicExplorer extends StatelessWidget {
+class PublicExplorer extends StatefulWidget {
   const PublicExplorer(
       {super.key,
       required this.desk,
@@ -15,6 +15,109 @@ class PublicExplorer extends StatelessWidget {
   final String? selectedProject;
   final JsonMap desk;
   final bool urdu;
+  @override
+  State<PublicExplorer> createState() => _PublicExplorerState();
+}
+
+class _PublicExplorerState extends State<PublicExplorer> {
+  String get section => widget.section;
+  String? get selectedProject => widget.selectedProject;
+  JsonMap get desk => widget.desk;
+  bool get urdu => widget.urdu;
+  String query = '', owner = '';
+  int minimum = 0;
+  int? maximum;
+  final search = TextEditingController();
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  bool matches(dynamic p, num amount) =>
+      (owner.isEmpty || p['owner'] == owner) &&
+      amount >= minimum &&
+      (maximum == null || amount <= maximum!) &&
+      [p['id'], p['title'], p['owner'], p['area'], p['district']]
+          .join(' ')
+          .toLowerCase()
+          .contains(query);
+
+  Future<void> filters(BuildContext context, List<String> departments) async {
+    var department = owner;
+    final key = GlobalKey<FormState>();
+    final low = TextEditingController(text: minimum == 0 ? '' : '$minimum');
+    final high = TextEditingController(text: maximum?.toString() ?? '');
+    final dialogRoute = DialogRoute<void>(
+        context: context,
+        builder: (dialog) => StatefulBuilder(builder: (ctx, update) {
+              Widget amount(TextEditingController controller, String label) =>
+                  TextFormField(
+                      controller: controller,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(labelText: label),
+                      validator: (s) {
+                        if (s == null || s.isEmpty) return null;
+                        final value = int.tryParse(s);
+                        if (value == null ||
+                            value < 0 ||
+                            controller == high &&
+                                value < (int.tryParse(low.text) ?? 0))
+                          return t('Check amount', 'رقم درست کریں');
+                        return null;
+                      });
+              return AlertDialog(
+                  scrollable: true,
+                  title: Text(t('Filter Projects', 'منصوبے تلاش کریں')),
+                  content: Form(
+                      key: key,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        DropdownButton<String>(
+                            isExpanded: true,
+                            value: department,
+                            items: [
+                              for (final d in ['', ...departments])
+                                DropdownMenuItem(
+                                    value: d,
+                                    child: Text(
+                                        d.isEmpty
+                                            ? t('All departments', 'تمام محکمے')
+                                            : d,
+                                        overflow: TextOverflow.ellipsis))
+                            ],
+                            onChanged: (value) =>
+                                update(() => department = value!)),
+                        amount(low, t('Minimum (PKR)', 'کم از کم رقم')),
+                        amount(high, t('Maximum (PKR)', 'زیادہ سے زیادہ رقم'))
+                      ])),
+                  actions: [
+                    TextButton(
+                        onPressed: () => update(() {
+                              department = '';
+                              low.clear();
+                              high.clear();
+                            }),
+                        child: Text(t('Reset all', 'سب ہٹائیں'))),
+                    FilledButton(
+                        onPressed: () {
+                          if (!key.currentState!.validate()) return;
+                          if (mounted)
+                            setState(() {
+                              owner = department;
+                              minimum = int.tryParse(low.text) ?? 0;
+                              maximum = int.tryParse(high.text);
+                            });
+                          Navigator.pop(dialog);
+                        },
+                        child: Text(t('Apply filters', 'لاگو کریں')))
+                  ]);
+            }));
+    await Navigator.of(context).push(dialogRoute);
+    await dialogRoute.completed;
+    low.dispose();
+    high.dispose();
+  }
+
   String t(String en, String ur) => urdu ? ur : en;
   String cash(num value) => 'PKR ${NumberFormat('#,###', 'en').format(value)}';
 
@@ -74,7 +177,63 @@ class PublicExplorer extends StatelessWidget {
     }
     final money = section == 'analytics' || section == 'all';
     final projects = section == 'projects' || section == 'all';
+    final catalogue = section == 'projects' && selectedProject == null;
+    final entries = f['federal']['projects'] as List;
+    final local = desk['schemes'] as List;
+    final departments = <String>{
+      for (final p in [...entries, if (tender != null) tender, ...local])
+        if (p['owner'] != null) p['owner']
+    };
+    final shown =
+        entries.where((s) => !catalogue || matches(s, s['allocated']));
+    final showTender =
+        tender != null && (!catalogue || matches(tender, tender['estimate']));
+    final schemes = local.where((s) =>
+        !catalogue ||
+        matches({...s['data'], 'id': s['id'], 'owner': s['owner']},
+            s['data']['approved']));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (catalogue) ...[
+        Text(t('Public Projects', 'عوامی منصوبے'),
+            style: Theme.of(context).textTheme.headlineSmall),
+        TextField(
+            controller: search,
+            onChanged: (s) => setState(() => query = s.trim().toLowerCase()),
+            decoration: InputDecoration(
+                labelText: t('Search projects', 'منصوبے تلاش کریں'),
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: IconButton(
+                    icon: const Icon(Icons.tune),
+                    tooltip: t('Filter Projects', 'فلٹر'),
+                    onPressed: () =>
+                        filters(context, departments.toList()..sort())))),
+        ExpansionTile(
+            title: Text(t('Public Documents', 'عوامی دستاویزات')),
+            children: [
+              for (final record in [
+                f,
+                f['federal'],
+                ...entries,
+                if (tender != null) tender
+              ])
+                if (record['source'] != null)
+                  Column(children: [
+                    Text(record['title'] ?? record['origin'] ?? ''),
+                    source(context, record['source'])
+                  ])
+            ]),
+        if (shown.isEmpty && !showTender && schemes.isEmpty)
+          TextButton(
+              onPressed: () => setState(() {
+                    search.clear();
+                    query = '';
+                    owner = '';
+                    minimum = 0;
+                    maximum = null;
+                  }),
+              child: Text(t('No projects match. Clear filters',
+                  'کوئی منصوبہ نہیں ملا۔ فلٹر ہٹائیں')))
+      ],
       if (money) ...[
         Text(t('Development budget', 'ترقیاتی بجٹ'),
             style: Theme.of(context).textTheme.headlineSmall),
@@ -96,7 +255,7 @@ class PublicExplorer extends StatelessWidget {
             ]),
       ],
       if (projects)
-        for (final scheme in f['federal']['projects'])
+        for (final scheme in shown)
           if (selectedProject == null || scheme['id'] == selectedProject)
             Card(
                 child: ExpansionTile(
@@ -124,7 +283,7 @@ class PublicExplorer extends StatelessWidget {
         Card(child: branch(rows, rows.first)),
         source(context, f['source']),
       ],
-      if (projects && selectedProject == null)
+      if (projects && selectedProject == null && showTender)
         Card(
             child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -151,7 +310,7 @@ class PublicExplorer extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineSmall),
         if (desk['schemes'].isEmpty)
           Text(t('No measurements supplied.', 'پیمائش دستیاب نہیں۔')),
-        for (final scheme in desk['schemes']) project(context, scheme),
+        for (final scheme in schemes) project(context, scheme),
       ],
     ]);
   }

@@ -7,6 +7,30 @@ import 'package:paktransparent/pilot.dart';
 import 'package:paktransparent/pilot_explorer.dart';
 
 void main() {
+  testWidgets('Guide returns to login, recovery requires the local code',
+      (tester) async {
+    await tester.pumpWidget(const CitizenPilot());
+    Future<void> tap(String label) async {
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.dragUntilVisible(find.text('How it works'),
+        find.byType(ListView), const Offset(0, -200));
+    await tap('How it works');
+    await tap('Continue to Onboarding');
+    expect(find.text('Know Where Your Money Goes'), findsOneWidget);
+    await tap('Next');
+    expect(find.text('Track Every Project'), findsOneWidget);
+    await tap('Next');
+    await tap('Get Started');
+    await tap('Forgot password?');
+    await tap('Continue');
+    expect(find.text('Minimum 32 characters'), findsOneWidget);
+    await tap('Cancel');
+    expect(tester.takeException(), isNull);
+  });
   for (final width in [360.0, 768.0, 1440.0]) {
     testWidgets('Original portal and home at width $width', (tester) async {
       tester.view.physicalSize = Size(width, 850);
