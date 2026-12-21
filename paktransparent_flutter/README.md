@@ -1,4 +1,25 @@
+## Peshawar pilot on this Windows machine
+
+Verified SDK location is under the user profile. [Flutter manual setup](https://docs.flutter.dev/install/manual) covers other machines. The Android project uses the SDK compile level, a single Gradle worker and a Java 21 build environment. Run these commands from paktransparent_flutter in PowerShell. No system PATH change is necessary.
+
+```powershell
+$env:JAVA_HOME = "$HOME\pt-flutter-sdk\java21\jdk-21.0.13.1+2"
+$env:Path = "$HOME\pt-flutter-sdk\flutter\bin;$env:JAVA_HOME\bin;$env:Path"
+flutter pub get
+dart analyze lib/pilot.dart lib/pilot_explorer.dart test/pilot_widget_test.dart
+flutter test --no-pub -j 1 test/pilot_widget_test.dart
+flutter devices
+```
+
+The budget widget test also needs Node on PATH and the sibling backend folder. The original main.dart starts the old demo. Run the local API per [Operations](../paktransparent-backend/OPERATIONS.md) before mobile use. For USB testing with an authorized Android device, use `adb reverse tcp:3100 tcp:3100` and `flutter run -t lib/pilot.dart`. For the emulator use `flutter run -t lib/pilot.dart --dart-define=PILOT_URL=http://10.0.2.2:3100`. The pilot defaults to localhost and never needs an externally reachable API.
+
+If Flutter reports the obsolete Eclipse Adoptium path, inspect `flutter config --list`. To avoid changing global Flutter settings, invoke Gradle with the above shell environment from the android subdirectory using `.\gradlew.bat --no-daemon --max-workers=1 :app:assembleDebug '-Ptarget=lib/pilot.dart' '-Ptarget-platform=android-arm64'`. This debug target is for a physical ARM64 phone. Test camera permissions and file types, logout, backend reachability, dark mode, screen readers and large Urdu text on a device before distribution. Never ship the legacy debug signing configuration as a production release.
+
+> **Local pilot only • December 2026** — The earlier material below is historical. Deployment claims, demo accounts and legacy commands are superseded. See the [audit and research](../PILOT.md) and [pilot setup, API and tests](../paktransparent-backend/OPERATIONS.md). Run node pilot.mjs inside paktransparent-backend. The separate Flutter entry point is lib/pilot.dart. Use fictional data only.
+
 # PakTransparent Flutter App
+
+[Current Peshawar SDK, build and test instructions](#peshawar-pilot-on-this-windows-machine)
 
 Pakistan Public Budget Tracker & Transparency Platform - Mobile Application
 
@@ -232,4 +253,4 @@ For issues or questions, please contact the development team.
 
 **Version:** 1.0.0  
 **Last Updated:** September 2026  
-**Status:** Production Ready
+**Historical status superseded by the local pilot tracker.**

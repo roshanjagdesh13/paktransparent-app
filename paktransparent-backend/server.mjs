@@ -879,8 +879,5 @@ function sendJson(res, status, data) {
 export const server = http.createServer(handleRequest);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  server.listen(PORT, () => {
-    console.log(`Pakistan Transparent Backend API running on http://localhost:${PORT}`);
-    console.log(`Real-Time SSE updates broadcasting on http://localhost:${PORT}/api/events`);
-  });
+  throw new Error('Legacy demo disabled. Run npm start for the isolated pilot.');
 }

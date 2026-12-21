@@ -1,3 +1,5 @@
+> **Local pilot only • December 2026** — The earlier material below is historical. Deployment claims, demo accounts and legacy commands are superseded. See the [audit and research](PILOT.md) and [pilot setup, API and tests](paktransparent-backend/OPERATIONS.md). Run node pilot.mjs inside paktransparent-backend. The separate Flutter entry point is lib/pilot.dart. Use fictional data only.
+
 # 🇵🇰 Pakistan Transparent — Complete Production Audit, Security Review & Implementation Report
 
 A comprehensive, end-to-end technical audit, security hardening, and production-grade implementation of the **Pakistan Transparent** platform has been completed. Both the **Flutter Mobile Application** (`paktransparent_flutter`) and the **Node.js REST & Real-Time API Server** (`paktransparent-backend`) have been elevated from early prototype scaffolding to a fully dynamic, secure, robust, and verified production state.

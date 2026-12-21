@@ -1,3 +1,5 @@
+> **Local pilot only • December 2026** — The earlier material below is historical. Deployment claims, demo accounts and legacy commands are superseded. See the [audit and research](../PILOT.md) and [pilot setup, API and tests](../paktransparent-backend/OPERATIONS.md). Run node pilot.mjs inside paktransparent-backend. The separate Flutter entry point is lib/pilot.dart. Use fictional data only.
+
 # Flutter Integration Guide
 
 ## 🎯 Overview

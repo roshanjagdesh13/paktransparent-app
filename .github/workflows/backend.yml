@@ -15,3 +15,7 @@ jobs:
         with:
           node-version: 24
       - run: node paktransparent-backend/test.mjs
+      - run: npm ci --ignore-scripts
+        working-directory: paktransparent-backend
+      - run: npm test && npm run test:ui
+        working-directory: paktransparent-backend

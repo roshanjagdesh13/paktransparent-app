@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 
 /// App theme configuration.
-/// Color palette matches the original design reference screenshots.
+/// Color palette matches the Stitch exports.
 class AppTheme {
   AppTheme._();
 
   // ─── Brand Colors (from design reference) ─────────────────────────────────
-  static const Color _primary = Color(0xFF004B00);       // Deep green (Pakistan)
-  static const Color _primaryContainer = Color(0xFF78FA55);
+  static const Color _primary = Color(0xFF014D35); // Deep green (Pakistan)
+  static const Color _primaryContainer = Color(0xFFE6F3EE);
   static const Color _onPrimary = Color(0xFFFFFFFF);
-  static const Color _onPrimaryContainer = Color(0xFF002200);
+  static const Color _onPrimaryContainer = Color(0xFF014D35);
 
-  static const Color _secondary = Color(0xFF286C1E);
-  static const Color _secondaryContainer = Color(0xFFA8F48D);
+  static const Color _secondary = Color(0xFF16805D);
+  static const Color _secondaryContainer = Color(0xFFE8F5F0);
   static const Color _onSecondary = Color(0xFFFFFFFF);
-  static const Color _onSecondaryContainer = Color(0xFF002200);
+  static const Color _onSecondaryContainer = Color(0xFF014D35);
 
-  static const Color _tertiary = Color(0xFF003D87);      // Deep blue (govt)
+  static const Color _tertiary = Color(0xFF142B3A); // Deep blue (govt)
   static const Color _tertiaryContainer = Color(0xFFD8E2FF);
   static const Color _onTertiary = Color(0xFFFFFFFF);
   static const Color _onTertiaryContainer = Color(0xFF001945);
@@ -27,13 +27,13 @@ class AppTheme {
   static const Color _onErrorContainer = Color(0xFF410002);
 
   // Surface / Background
-  static const Color _background = Color(0xFFF6FBF1);
-  static const Color _onBackground = Color(0xFF1A1C19);
-  static const Color _surface = Color(0xFFF6FBF1);
-  static const Color _onSurface = Color(0xFF1A1C19);
-  static const Color _surfaceVariant = Color(0xFFDEE4D8);
-  static const Color _onSurfaceVariant = Color(0xFF424940);
-  static const Color _outline = Color(0xFF72796F);
+  static const Color _background = Color(0xFFF5F7F6);
+  static const Color _onBackground = Color(0xFF172B25);
+  static const Color _surface = Color(0xFFFFFFFF);
+  static const Color _onSurface = Color(0xFF172B25);
+  static const Color _surfaceVariant = Color(0xFFF0F4F2);
+  static const Color _onSurfaceVariant = Color(0xFF4B5E58);
+  static const Color _outline = Color(0xFF64748B);
 
   // ─── Light Theme ──────────────────────────────────────────────────────────
   static ThemeData get lightTheme {
@@ -72,7 +72,7 @@ class AppTheme {
       primary: const Color(0xFF5DDD42),
       onPrimary: const Color(0xFF003A00),
       primaryContainer: const Color(0xFF005300),
-      onPrimaryContainer: const Color(0xFF78FA55),
+      onPrimaryContainer: const Color(0xFFE6F3EE),
       secondary: const Color(0xFF8CD773),
       onSecondary: const Color(0xFF003A00),
       secondaryContainer: const Color(0xFF0F5304),
@@ -85,9 +85,9 @@ class AppTheme {
       onError: const Color(0xFF690005),
       errorContainer: const Color(0xFF93000A),
       onErrorContainer: const Color(0xFFFFDAD6),
-      surface: const Color(0xFF1A1C19),
+      surface: const Color(0xFF172B25),
       onSurface: const Color(0xFFE2E3DC),
-      surfaceContainerHighest: const Color(0xFF424940),
+      surfaceContainerHighest: const Color(0xFF4B5E58),
       onSurfaceVariant: const Color(0xFFC2C9BD),
       outline: const Color(0xFF8C9388),
     );
@@ -115,12 +115,12 @@ class AppTheme {
       ),
 
       // Cards
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         color: colorScheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: colorScheme.outline.withOpacity(0.3)),
+          side: BorderSide(color: colorScheme.outline.withValues(alpha: 0.3)),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -132,7 +132,8 @@ class AppTheme {
           foregroundColor: colorScheme.onPrimary,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           minimumSize: const Size(88, 52),
         ),
@@ -144,7 +145,8 @@ class AppTheme {
           foregroundColor: colorScheme.primary,
           side: BorderSide(color: colorScheme.primary),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           minimumSize: const Size(88, 52),
         ),
@@ -161,14 +163,15 @@ class AppTheme {
       // Input / TextField
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+        fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: colorScheme.outline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outline.withOpacity(0.5)),
+          borderSide:
+              BorderSide(color: colorScheme.outline.withValues(alpha: 0.5)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -178,9 +181,11 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: colorScheme.error),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
-        hintStyle: TextStyle(color: colorScheme.onSurfaceVariant.withOpacity(0.7)),
+        hintStyle: TextStyle(
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),
       ),
 
       // Chip
@@ -219,7 +224,7 @@ class AppTheme {
 
       // Divider
       dividerTheme: DividerThemeData(
-        color: colorScheme.outline.withOpacity(0.3),
+        color: colorScheme.outline.withValues(alpha: 0.3),
         thickness: 1,
       ),
 
