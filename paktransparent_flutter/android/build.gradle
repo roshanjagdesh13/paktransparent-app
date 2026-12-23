@@ -9,17 +9,16 @@ rootProject.buildDir = '../build'
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
-// connectivity_plus 5.0.2 declares API 33 while its resolved AndroidX
-// dependencies require API 34. Adjust only its compile-time SDK using the
-// supported AGP DSL finalization callback; keep AAR validation enabled and
-// preserve app and library min/target SDKs.
+// The locked legacy Flutter libraries (including connectivity_plus and
+// mobile_scanner) declare API 33, while their resolved AndroidX dependencies
+// require API 34. Set a shared compile-time floor through AGP's supported
+// DSL finalization callback. Higher SDKs remain untouched; never change
+// min/target SDKs or disable AAR metadata validation.
 subprojects { child ->
-    if (child.name == 'connectivity_plus') {
-        child.plugins.withId('com.android.library') {
-            child.extensions.getByName('androidComponents').finalizeDsl { library ->
-                if (library.compileSdk != null && library.compileSdk < 34) {
-                    library.compileSdk = 34
-                }
+    child.plugins.withId('com.android.library') {
+        child.extensions.getByName('androidComponents').finalizeDsl { library ->
+            if (library.compileSdk != null && library.compileSdk < 34) {
+                library.compileSdk = 34
             }
         }
     }
