@@ -10,7 +10,7 @@ SERIAL = "emulator-5554"
 PACKAGE = "com.paktransparent.offline"
 ACTIVITY = PACKAGE + "/com.paktransparent.app.MainActivity"
 TEMP = pathlib.Path(os.environ["RUNNER_TEMP"])
-FIXTURE = "Fictional offline release test report"
+FIXTURE = "FictionalOfflineReleaseTestReport20261223"
 
 
 def adb(*args):
@@ -24,7 +24,7 @@ def hierarchy():
 
 
 def labels(node):
-    return [node.get("text", ""), node.get("content-desc", "")]
+    return [" ".join(node.get(key, "").split()) for key in ("text", "content-desc")]
 
 
 def wait_node(predicate, name, seconds=50):
@@ -40,11 +40,25 @@ def wait_node(predicate, name, seconds=50):
             pass
         time.sleep(1)
     (TEMP / "offline-ui-failure.xml").write_text(last, encoding="utf-8")
-    raise AssertionError(f"Release UI did not show {name}: {last[:4000]}")
+    try:
+        visible = [(n.get("class"), n.get("clickable"), n.get("bounds"), labels(n))
+                   for n in ET.fromstring(last).iter("node") if any(labels(n))]
+    except ET.ParseError:
+        visible = []
+    raise AssertionError(f"Release UI did not show {name}; visible labels: {visible[:100]}")
 
 
 def text_node(label):
     return wait_node(lambda n: any(label in v for v in labels(n)), label)
+
+
+def button(label):
+    return wait_node(
+        lambda n: n.get("clickable") == "true"
+        and n.get("enabled") == "true"
+        and any(label in value for value in labels(n)),
+        "clickable " + label,
+    )
 
 
 def tap(node):
@@ -72,18 +86,25 @@ assert adb("shell", "settings", "get", "global", "wifi_on").strip() == "0"
 assert adb("shell", "settings", "get", "global", "mobile_data").strip() == "0"
 launch()
 screenshot("offline-home.png")
-tap(text_node("New local report"))
+tap(button("New local report"))
 editor = wait_node(lambda n: n.get("class") == "android.widget.EditText", "report description field")
 tap(editor)
-adb("shell", "input", "text", FIXTURE.replace(" ", "%s"))
+wait_node(lambda n: n.get("class") == "android.widget.EditText" and n.get("focused") == "true",
+          "focused report description")
+adb("shell", "input", "text", FIXTURE)
+wait_node(lambda n: n.get("class") == "android.widget.EditText"
+          and any(FIXTURE in value for value in labels(n)), "exact entered fictional report")
+print("Exact fictional report entered in release app", flush=True)
 # Emulator may have a physical keyboard; only dismiss an actually shown IME.
 ime = adb("shell", "dumpsys", "input_method")
 if re.search(r"(?:mInputShown|mIsInputViewShown|isInputViewShown)=true", ime):
     adb("shell", "input", "keyevent", "4")
-tap(text_node("Save on phone"))
+tap(button("Save on phone"))
+text_node("Saved locally")
 text_node(FIXTURE)
+print("Fictional report saved locally in release app", flush=True)
 launch()
-tap(text_node("My drafts"))
+tap(button("My drafts"))
 text_node(FIXTURE)
 screenshot("offline-draft.png")
 print("Exact signed release APK: cold launch and fictional local draft survived force-stop, no networking or ADB reverse.")
