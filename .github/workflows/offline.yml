@@ -117,15 +117,7 @@ jobs:
           adb -s emulator-5554 shell svc wifi disable
           adb -s emulator-5554 shell svc data disable
           adb -s emulator-5554 reverse --remove-all
-          for i in $(seq 1 30); do
-            if [ "$(adb -s emulator-5554 shell settings get global airplane_mode_on | tr -d "\r")" = 1 ] &&
-               [ "$(adb -s emulator-5554 shell settings get global wifi_on | tr -d "\r")" = 0 ] &&
-               [ "$(adb -s emulator-5554 shell settings get global mobile_data | tr -d "\r")" = 0 ]; then break; fi
-            sleep 2
-          done
-          test "$(adb -s emulator-5554 shell settings get global airplane_mode_on | tr -d "\r")" = 1
-          test "$(adb -s emulator-5554 shell settings get global wifi_on | tr -d "\r")" = 0
-          test "$(adb -s emulator-5554 shell settings get global mobile_data | tr -d "\r")" = 0
+          python3 paktransparent_flutter/tool/offline_release_smoke.py --check-network-only
           adb devices -l
           tail -30 "$RUNNER_TEMP/emulator.log"
       - name: Exercise real encrypted Android storage with network off

@@ -3,6 +3,7 @@ import os
 import pathlib
 import re
 import subprocess
+import sys
 import time
 import xml.etree.ElementTree as ET
 
@@ -18,17 +19,25 @@ def adb(*args):
 
 
 def assert_offline():
-    # svc data/wifi are asynchronous; require actual settled state, never
-    # merely trust the command exit status. No network is enabled by a retry.
-    deadline = time.monotonic() + 60
+    # Android 35 stores mobile-data preferences per subscription. A raw
+    # global value can be stale or unset even with airplane mode active.
+    # Require actual ConnectivityService state + disabled Wi-Fi + no reverse.
+    deadline = time.monotonic() + 90
     while True:
         state = {key: adb("shell", "settings", "get", "global", key).strip()
                  for key in ("airplane_mode_on", "wifi_on", "mobile_data")}
+        net = adb("shell", "dumpsys", "connectivity")
+        default = re.search(r"(?m)^\s*Active default network:\s*(\S+)\s*$", net)
+        wifi = adb("shell", "cmd", "wifi", "status")
         reverse = adb("reverse", "--list").strip()
-        if state == {"airplane_mode_on": "1", "wifi_on": "0", "mobile_data": "0"} and not reverse:
+        wifi_disabled = bool(re.search(r"(?im)^\s*Wifi is disabled\s*$", wifi))
+        if (state["airplane_mode_on"] == "1" and wifi_disabled
+                and default is not None and default.group(1) == "none" and not reverse):
+            print(f"Verified no active default network, Wi-Fi disabled, airplane on, no reverse: {state}", flush=True)
             return
         if time.monotonic() >= deadline:
-            raise AssertionError(f"Emulator network did not settle offline: {state}; reverse={reverse!r}")
+            (TEMP / "offline-connectivity.txt").write_text(net, encoding="utf-8")
+            raise AssertionError(f"Emulator not offline: {state}; wifi={wifi!r}; default={default.group(1) if default else 'missing'}; reverse={reverse!r}")
         time.sleep(2)
 
 
@@ -99,6 +108,11 @@ def screenshot(name):
     with (TEMP / name).open("wb") as f:
         subprocess.run(["adb", "-s", SERIAL, "exec-out", "screencap", "-p"], stdout=f, check=True, timeout=20)
 
+
+# The boot step also verifies actual network state before instrumented tests.
+if sys.argv[1:] == ["--check-network-only"]:
+    assert_offline()
+    sys.exit(0)
 
 # Fresh installed distribution APK, no backend or reverse tunnel.
 assert_offline()
