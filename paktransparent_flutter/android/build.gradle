@@ -9,6 +9,21 @@ rootProject.buildDir = '../build'
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
+// connectivity_plus 5.0.2 declares API 33 while its resolved AndroidX
+// dependencies require API 34. Adjust only its compile-time SDK using the
+// supported AGP DSL finalization callback; keep AAR validation enabled and
+// preserve app and library min/target SDKs.
+subprojects { child ->
+    if (child.name == 'connectivity_plus') {
+        child.plugins.withId('com.android.library') {
+            child.extensions.getByName('androidComponents').finalizeDsl { library ->
+                if (library.compileSdk != null && library.compileSdk < 34) {
+                    library.compileSdk = 34
+                }
+            }
+        }
+    }
+}
 subprojects {
     project.evaluationDependsOn(':app')
 }
