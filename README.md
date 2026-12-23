@@ -6,6 +6,10 @@ A local Peshawar pilot for exploring public expenditure, tracking citizen report
 
 [Screen inventory](docs/screens.md) · [Progress and limitations](PROGRESS.md) · [Roles, API and setup](paktransparent-backend/OPERATIONS.md) · [Data sources](TRACKER.md)
 
+## Standalone Android citizen edition
+
+[Offline edition](OFFLINE.md) opens without a laptop, server, login or internet. It provides the source-linked public document snapshot and private local report drafts, not live official submission. The connected pilot below remains available.
+
 ## Start locally
 
 Use Node.js 24.8 or later in the 24 series. The server serves browser assets directly and initializes SQLite on first use. No separate frontend build is needed.

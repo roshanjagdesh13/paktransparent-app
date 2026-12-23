@@ -34,10 +34,14 @@ android {
 
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
+        if (System.getenv("PT_OFFLINE_BUILD") == "1") {
+            main.manifest.srcFile 'src/offline/AndroidManifest.xml'
+            debug.manifest.srcFile 'src/offlineDebug/AndroidManifest.xml'
+        }
     }
 
     defaultConfig {
-        applicationId "com.paktransparent.app"
+        applicationId(System.getenv("PT_OFFLINE_BUILD") == "1" ? "com.paktransparent.offline" : "com.paktransparent.app")
         minSdkVersion flutter.minSdkVersion
         targetSdk flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()

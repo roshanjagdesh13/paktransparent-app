@@ -1,0 +1,475 @@
+{
+  "finance": {
+    "federal": {
+      "programmeHash": "442a528228f7ce0c4439955fdf0c09a6c3db7319e609c4174cf2fcb5363dc318",
+      "projects": [
+        {
+          "id": "PSDP-2026-27-28",
+          "owner": "National Highway Authority",
+          "title": "Peshawar Northern Bypass · 32.2 km · third revision",
+          "approval": "ECNEC 2023-12-11",
+          "cost": 27051680000,
+          "priorEstimate": 24181225000,
+          "allocated": 1000000000,
+          "source": "https://pc.gov.pk/uploads/archives/PSDP_2026-27_Final.pdf#page=11",
+          "district": "Peshawar",
+          "spent": null,
+          "committed": null,
+          "released": null,
+          "physical": null,
+          "published": null,
+          "origin": "Planning Commission · manual transcription"
+        },
+        {
+          "id": "PSDP-2026-27-369",
+          "owner": "Higher Education Commission",
+          "title": "Shaheed Benazir Bhutto Women University, Peshawar · strengthening",
+          "approval": "DDWP 2021-02-12",
+          "cost": 1730766000,
+          "priorEstimate": 1197500000,
+          "allocated": 250000000,
+          "source": "https://pc.gov.pk/uploads/archives/PSDP_2026-27_Final.pdf#page=34",
+          "district": "Peshawar",
+          "spent": null,
+          "committed": null,
+          "released": null,
+          "physical": null,
+          "published": null,
+          "origin": "Planning Commission · manual transcription"
+        }
+      ],
+      "source": "https://pc.gov.pk/uploads/psdp/Expenditure-Summary-2026-27-November-2026.pdf",
+      "sha256": "74f1ddcfcf696e774a527fe41b5d60840624ea50742cb7d0bc10e5bbc7f8c370",
+      "period": "July–November 2026",
+      "published": null,
+      "origin": "Planning Commission · manual transcription · p.1",
+      "rows": [
+        {
+          "title": "Federal PSDP",
+          "parent": null,
+          "allocated": 1000000000000,
+          "authorized": 445457930000,
+          "spent": 198490790000
+        },
+        {
+          "title": "Federal ministries",
+          "parent": "Federal PSDP",
+          "allocated": 682485490000,
+          "authorized": 321737850000,
+          "spent": 147253430000
+        },
+        {
+          "title": "Corporations",
+          "parent": "Federal PSDP",
+          "allocated": 312514510000,
+          "authorized": 123720080000,
+          "spent": 51237360000
+        },
+        {
+          "title": "Project liabilities",
+          "parent": "Federal PSDP",
+          "allocated": 4000000000,
+          "authorized": null,
+          "spent": null
+        },
+        {
+          "title": "New initiatives (CPEC 2.0)",
+          "parent": "Federal PSDP",
+          "allocated": 1000000000,
+          "authorized": null,
+          "spent": null
+        },
+        {
+          "title": "Higher Education Commission",
+          "parent": "Federal ministries",
+          "allocated": 46000000000,
+          "authorized": 16100000000,
+          "spent": 5927670000
+        },
+        {
+          "title": "National Highway Authority",
+          "parent": "Corporations",
+          "allocated": 224514510000,
+          "authorized": 92920080000,
+          "spent": 20928160000
+        },
+        {
+          "title": "Water Resources Division",
+          "parent": "Federal ministries",
+          "allocated": 103086430000,
+          "authorized": 90804430000,
+          "spent": 24079250000
+        },
+        {
+          "title": "National Health Services",
+          "parent": "Federal ministries",
+          "allocated": 10065000000,
+          "authorized": 9638700000,
+          "spent": 7175130000
+        },
+        {
+          "title": "Federal Education & Professional Training",
+          "parent": "Federal ministries",
+          "allocated": 36312000000,
+          "authorized": 15193760000,
+          "spent": 8400800000
+        }
+      ]
+    },
+    "source": "https://www.mis.finance.gkp.pk/attachments/1458f9f06bc311f1afeccf40eb9b9b8d/download#page=59",
+    "year": "2026–27",
+    "published": null,
+    "origin": "KP Finance · development abstract p.59 · manual transcription",
+    "rows": [
+      {
+        "id": "kp",
+        "title": "KP development budget",
+        "amount": 524292000000
+      },
+      {
+        "id": "adp",
+        "parent": "kp",
+        "title": "Annual Development Programme",
+        "amount": 316284003000
+      },
+      {
+        "id": "local",
+        "parent": "kp",
+        "title": "Tehsil ADP",
+        "amount": 52800000000
+      },
+      {
+        "id": "foreign",
+        "parent": "kp",
+        "title": "Foreign project assistance",
+        "amount": 150019905000
+      },
+      {
+        "id": "special",
+        "parent": "kp",
+        "title": "Special programme (PSDP)",
+        "amount": 5188092000
+      },
+      {
+        "id": "roads",
+        "parent": "special",
+        "title": "Roads · special programme only",
+        "amount": 1822235000
+      }
+    ]
+  },
+  "procurement": {
+    "id": "PDA-BEN-20260311",
+    "title": "Bagh-e-Naran roundabout road rehabilitation",
+    "owner": "Peshawar Development Authority · Internal Roads",
+    "area": "Bagh-e-Naran Roundabout, Hayatabad",
+    "service": "Damaged road",
+    "source": "https://pda.kp.gov.pk/public/uploads/media/advertisement-pdf-1a064900b3860fb054e6ece27d5da3b7.pdf#page=1",
+    "estimate": 19790000,
+    "bidDeadline": "2026-03-11",
+    "published": null,
+    "year": null,
+    "origin": "PDA invitation for bids · manual transcription",
+    "allocated": null,
+    "approved": null,
+    "awarded": null,
+    "released": null,
+    "committed": null,
+    "spent": null
+  },
+  "region": {
+    "province": "Khyber Pakhtunkhwa",
+    "division": "Peshawar",
+    "district": "Peshawar",
+    "districts": [
+      "Peshawar",
+      "Charsadda",
+      "Nowshera",
+      "Mohmand",
+      "Khyber"
+    ],
+    "tehsils": [
+      "Peshawar City",
+      "Chamkani",
+      "Mathra",
+      "Shahalam",
+      "Peshtakhara"
+    ],
+    "localBodies": [
+      "CMG Peshawar East",
+      "CMG Peshawar West",
+      "TMA Chamkani",
+      "TMA Mathra",
+      "TMA Shahalam",
+      "TMA Peshtakhara"
+    ],
+    "directory": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+    "revenue": "https://revenue.kp.gov.pk/notification/sub-divisions-and-tehsils-in-district-peshawar/",
+    "anchors": [
+      [
+        "Peshawar City",
+        34.008,
+        71.579,
+        "https://coordlab.app/cities/peshawar/"
+      ],
+      [
+        "Chamkani",
+        34.005,
+        71.649,
+        "https://mapcarta.com/14708858"
+      ],
+      [
+        "Mathra",
+        34.101,
+        71.478,
+        "https://mapcarta.com/14687046"
+      ],
+      [
+        "Shahalam",
+        34.107,
+        71.573,
+        "https://tools.paintmaps.com/map-cropping/PK/4-1108692347/samples"
+      ],
+      [
+        "Peshtakhara",
+        33.962,
+        71.505,
+        "https://urbanpolicyunit.gkp.pk/wp-content/uploads/2024/10/UPPU-PEW-D4-Task-C-MP-Report-15.10.24-MY.pdf#page=175"
+      ]
+    ]
+  },
+  "routes": [
+    {
+      "area": "Peshawar Northern Bypass",
+      "service": "Damaged road",
+      "owner": "National Highway Authority",
+      "reviewer": "NHA · pilot review",
+      "hours": 72,
+      "source": "https://pc.gov.pk/uploads/archives/PSDP_2026-27_Final.pdf#page=11",
+      "project": "PSDP-2026-27-28"
+    },
+    {
+      "area": "Bagh-e-Naran Roundabout, Hayatabad",
+      "service": "Damaged road",
+      "owner": "Peshawar Development Authority · Internal Roads",
+      "reviewer": "PDA · pilot review",
+      "hours": 72,
+      "source": "https://pda.kp.gov.pk/public/uploads/media/advertisement-pdf-1a064900b3860fb054e6ece27d5da3b7.pdf#page=1",
+      "related": "PDA-BEN-20260311"
+    },
+    {
+      "area": "Peshawar urban service area",
+      "service": "Water supply",
+      "owner": "Water & Sanitation Services Peshawar",
+      "reviewer": "WSSP · pilot review",
+      "hours": 24,
+      "source": "https://www.wsspeshawar.org.pk/Zonal_Boundaries",
+      "checkCoverage": true
+    },
+    {
+      "area": "Peshawar urban service area",
+      "service": "Sewerage",
+      "owner": "Water & Sanitation Services Peshawar",
+      "reviewer": "WSSP · pilot review",
+      "hours": 24,
+      "source": "https://www.wsspeshawar.org.pk/Zonal_Boundaries",
+      "checkCoverage": true
+    },
+    {
+      "area": "Peshawar urban service area",
+      "service": "Waste collection",
+      "owner": "Water & Sanitation Services Peshawar",
+      "reviewer": "WSSP · pilot review",
+      "hours": 24,
+      "source": "https://www.wsspeshawar.org.pk/Zonal_Boundaries",
+      "checkCoverage": true
+    },
+    {
+      "area": "Peshawar City",
+      "service": "Damaged road",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Peshawar City",
+      "service": "Water supply",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Peshawar City",
+      "service": "Sewerage",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Peshawar City",
+      "service": "Waste collection",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Chamkani",
+      "service": "Damaged road",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Chamkani",
+      "service": "Water supply",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Chamkani",
+      "service": "Sewerage",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Chamkani",
+      "service": "Waste collection",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Mathra",
+      "service": "Damaged road",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Mathra",
+      "service": "Water supply",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Mathra",
+      "service": "Sewerage",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Mathra",
+      "service": "Waste collection",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Shahalam",
+      "service": "Damaged road",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Shahalam",
+      "service": "Water supply",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Shahalam",
+      "service": "Sewerage",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Shahalam",
+      "service": "Waste collection",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Peshtakhara",
+      "service": "Damaged road",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Peshtakhara",
+      "service": "Water supply",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Peshtakhara",
+      "service": "Sewerage",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    },
+    {
+      "area": "Peshtakhara",
+      "service": "Waste collection",
+      "owner": "Peshawar · jurisdiction check",
+      "reviewer": "Peshawar · routing review",
+      "hours": 24,
+      "source": "https://www.lgkp.gov.pk/pages/city-tehsil-local-governments",
+      "triage": true
+    }
+  ],
+  "levels": [
+    "Low",
+    "Moderate",
+    "High",
+    "Critical"
+  ],
+  "schemes": []
+}
