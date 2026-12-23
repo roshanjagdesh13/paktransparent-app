@@ -31,6 +31,13 @@ test('original dashboard, public records, citizen intake and session cleanup',as
   }
   await until(()=>q('#featuredProjectsGrid .project-card'));
   q('#openGuide').click();
+  // Missing local illustrations must leave the icon visible and remove the
+  // empty image without any decoding error.
+  const artwork=await fetch(base+'/guide/01.png');
+  if(artwork.status===204){
+    await until(()=>!q('#guide img'));
+    assert.equal(q('#guide .symbol').hidden,false);
+  }
   for(const title of ['Pakistan Transparent','Know Where Your Money Goes','Track Every Project','Your Voice Matters']){
     assert.equal(q('#guide h1').textContent,title);
     q('#guide footer button').click();

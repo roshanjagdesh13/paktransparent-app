@@ -6,9 +6,9 @@ Use disposable records only. The database is unencrypted and the repository may 
 
 ### Repeatable UI checks
 
-With development dependencies installed, run `npm run test:ui` for the DOM workflow and `npm run test:authenticated` for the headless Microsoft Edge checks. The latter uses an installed Edge browser and an in-memory pilot on a temporary loopback port. Both use disposable accounts and a fixed test clock for authenticator codes.
+With development dependencies installed, run `npm run test:ui` for the DOM workflow and `npm run test:authenticated` for the headless Chromium checks. Install the matching runtime first with `npx playwright-core install chromium` (or set `PT_BROWSER_CHANNEL=msedge` to use installed Edge). The suite uses the selected browser and an in-memory pilot on a temporary loopback port. Both use disposable accounts and a fixed test clock for authenticator codes.
 
-The Edge suite visits every visible navigation tab for a reporter, verified neighbor, jurisdiction checker, department officer, inspector, contractor, finance officer and reviewer. It checks horizontal bounds at 320, 360, 390, 768, 1024 and 1440 CSS pixels in both language modes. It also runs a connected workflow from reporting through financial review. Workflow actions run once per relevant role. Geometry checks cannot detect every overlap, typography difference or device-specific behavior.
+The browser suite visits every visible navigation tab for a reporter, verified neighbor, jurisdiction checker, department officer, inspector, contractor, finance officer and reviewer. It checks horizontal bounds at 320, 360, 390, 768, 1024 and 1440 CSS pixels in both language modes. It also runs a connected workflow from reporting through financial review. Workflow actions run once per relevant role. Geometry checks cannot detect every overlap, typography difference or device-specific behavior.
 
 Run `flutter test` from `paktransparent_flutter` for the citizen pilot widget suite. Flutter supports officer sign-in, proposal entry and review. Use the web portal for inspections, case administration and ledger actions. The historical Flutter screens under the separate default entry point are outside this test suite.
 

@@ -9,8 +9,11 @@ const now=Date.now();
 const app=pilot(':memory:',()=>now);
 const {area,owner,service}=procurement;
 const secret='12'.repeat(20), password='Long test phrase';
-const browser=await chromium.launch({channel:'msedge'});
+let browser;
 try {
+  const options=process.env.PT_BROWSER_CHANNEL?{channel:process.env.PT_BROWSER_CHANNEL}:{};
+  if(process.env.PT_BROWSER_EXECUTABLE) options.executablePath=process.env.PT_BROWSER_EXECUTABLE;
+  browser=await chromium.launch(options);
   await new Promise(r=>app.server.listen(0,'127.0.0.1',r));
   app.publish({id:'TEST',title:'Synthetic',area,owner,service,year:'Test',fund:'Test',source:'Test only',
     original:100,approved:100,revised:125,released:90,spent:75,advance:0,committed:5,
@@ -181,7 +184,7 @@ try {
   }
   assert.deepEqual(errors,[]);
 } finally {
-  await browser.close();
+  await browser?.close();
   app.server.close();
   app.db.close();
 }

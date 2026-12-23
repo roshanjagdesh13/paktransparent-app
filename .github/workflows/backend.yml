@@ -1,14 +1,15 @@
-name: Backend checks
+name: Backend and native checks
 on:
   push:
-    branches: [main]
+    branches: [main, 'qa/paktransparent-*']
   pull_request:
 permissions:
   contents: read
 jobs:
   backend:
-    name: Backend API tests
+    name: Backend and browser regression
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,5 +18,32 @@ jobs:
       - run: node paktransparent-backend/test.mjs
       - run: npm ci --ignore-scripts
         working-directory: paktransparent-backend
-      - run: npm test && npm run test:ui
+      - run: npm audit && npm test && npm run test:ui
         working-directory: paktransparent-backend
+      - run: npx playwright-core install --with-deps chromium
+        working-directory: paktransparent-backend
+      - run: npm run test:authenticated
+        working-directory: paktransparent-backend
+  native:
+    name: Flutter regression and debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Flutter
+        run: |
+          git clone --depth 1 --branch 3.50.3 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = 493b58a7f990b9f69491a0116208c713946ece77
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter --version && flutter pub get --enforce-lockfile
+        working-directory: paktransparent_flutter
+      - run: flutter test
+        working-directory: paktransparent_flutter
+      - run: flutter build apk --debug -t lib/pilot.dart
+        working-directory: paktransparent_flutter
+      - run: test -s build/app/outputs/flutter-apk/app-debug.apk
+        working-directory: paktransparent_flutter

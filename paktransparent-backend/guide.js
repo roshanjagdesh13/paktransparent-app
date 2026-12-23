@@ -24,7 +24,13 @@ function guidePage(i){
   image.hidden=true;
   image.onload=()=>{image.hidden=false;fallback.hidden=true};
   image.onerror=()=>image.remove();
-  image.src='/guide/0'+(i+1)+'.png';
+  // Missing optional local artwork returns 204. Keep the existing icon
+  // visible instead of attempting to decode an empty image response.
+  const source='/guide/0'+(i+1)+'.png';
+  fetch(source).then(response=>{
+    if(image.isConnected&&response.status===200) image.src=source;
+    else image.remove();
+  }).catch(()=>image.remove());
   const info=i?node(body,'div','guide-info'):null;
   if(i===1&&published){
     const row=published.finance.federal.rows[0];
