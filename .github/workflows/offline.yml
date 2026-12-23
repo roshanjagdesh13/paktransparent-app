@@ -47,6 +47,9 @@ jobs:
         working-directory: paktransparent_flutter
       - run: flutter analyze --no-fatal-infos lib/offline.dart lib/offline_store.dart test/offline_test.dart integration_test/offline_android_test.dart && flutter test
         working-directory: paktransparent_flutter
+      - name: Build exact standalone APK
+        run: flutter build apk --release -t lib/offline.dart
+        working-directory: paktransparent_flutter
       - name: Start Android emulator
         run: |
           test -e /dev/kvm
@@ -60,17 +63,29 @@ jobs:
           printf '%s\n' "$sdk_tools" "$ANDROID_HOME/emulator" "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
           echo no | avdmanager create avd -n offline_ci -k 'system-images;android-35;google_apis;x86_64' --force
-          nohup emulator -avd offline_ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 240 adb wait-for-device
-          timeout 360 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          "$ANDROID_HOME/emulator/emulator" -version
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          adb start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd offline_ci -port 5554 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 2048 -cores 2 -verbose > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
+          emu_pid=$!
+          for i in $(seq 1 60); do
+            if ! kill -0 "$emu_pid" 2>/dev/null; then
+              tail -150 "$RUNNER_TEMP/emulator.log"; exit 1
+            fi
+            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; then break; fi
+            sleep 5
+          done
+          if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" != 1 ]; then
+            adb devices -l; tail -150 "$RUNNER_TEMP/emulator.log"; exit 1
+          fi
           adb shell input keyevent 82
           adb shell svc wifi disable
           adb shell svc data disable
+          adb devices -l
+          tail -30 "$RUNNER_TEMP/emulator.log"
       - name: Exercise real encrypted Android storage with network off
         run: flutter test integration_test/offline_android_test.dart -d emulator-5554
-        working-directory: paktransparent_flutter
-      - name: Build exact standalone APK
-        run: flutter build apk --release -t lib/offline.dart
         working-directory: paktransparent_flutter
       - name: Verify package signature and actual launch
         run: |
