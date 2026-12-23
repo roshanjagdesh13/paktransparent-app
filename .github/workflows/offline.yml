@@ -50,6 +50,9 @@ jobs:
       - name: Build exact standalone APK
         run: flutter build apk --release -t lib/offline.dart
         working-directory: paktransparent_flutter
+      - name: Free Gradle build memory before emulator
+        run: bash gradlew --stop
+        working-directory: paktransparent_flutter/android
       - name: Start Android emulator
         run: |
           test -e /dev/kvm
@@ -91,7 +94,7 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -list-avds | tee "$RUNNER_TEMP/avd-list.txt"
           grep -Fx offline_ci "$RUNNER_TEMP/avd-list.txt"
           adb start-server
-          nohup "$ANDROID_HOME/emulator/emulator" -avd offline_ci -port 5554 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 2048 -cores 2 -verbose > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd offline_ci -port 5554 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 3072 -cores 2 -verbose > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
           emu_pid=$!
           for i in $(seq 1 60); do
             if ! kill -0 "$emu_pid" 2>/dev/null; then
@@ -104,13 +107,33 @@ jobs:
             adb devices -l; tail -150 "$RUNNER_TEMP/emulator.log"; exit 1
           fi
           adb shell input keyevent 82
-          adb shell svc wifi disable
-          adb shell svc data disable
+          # Change display once, before either test, not during release launch.
+          adb -s emulator-5554 shell wm size 1080x1920
+          adb -s emulator-5554 shell wm density 320
+          for key in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb -s emulator-5554 shell settings put global "$key" 0
+          done
+          adb -s emulator-5554 shell cmd connectivity airplane-mode enable
+          adb -s emulator-5554 shell svc wifi disable
+          adb -s emulator-5554 shell svc data disable
+          adb -s emulator-5554 reverse --remove-all
+          for i in $(seq 1 30); do
+            if [ "$(adb -s emulator-5554 shell settings get global airplane_mode_on | tr -d "\r")" = 1 ] &&
+               [ "$(adb -s emulator-5554 shell settings get global wifi_on | tr -d "\r")" = 0 ] &&
+               [ "$(adb -s emulator-5554 shell settings get global mobile_data | tr -d "\r")" = 0 ]; then break; fi
+            sleep 2
+          done
+          test "$(adb -s emulator-5554 shell settings get global airplane_mode_on | tr -d "\r")" = 1
+          test "$(adb -s emulator-5554 shell settings get global wifi_on | tr -d "\r")" = 0
+          test "$(adb -s emulator-5554 shell settings get global mobile_data | tr -d "\r")" = 0
           adb devices -l
           tail -30 "$RUNNER_TEMP/emulator.log"
       - name: Exercise real encrypted Android storage with network off
         run: flutter test integration_test/offline_android_test.dart -d emulator-5554
         working-directory: paktransparent_flutter
+      - name: Free integration build memory
+        run: bash gradlew --stop
+        working-directory: paktransparent_flutter/android
       - name: Verify package signature and actual launch
         run: |
           set -euo pipefail
@@ -132,8 +155,7 @@ jobs:
             echo "Instrumented package remains installed"; exit 1
           fi
           adb -s emulator-5554 install "$apk"
-          adb -s emulator-5554 shell wm size 1080x1920
-          adb -s emulator-5554 shell wm density 320
+          adb -s emulator-5554 shell cmd connectivity airplane-mode enable
           adb -s emulator-5554 shell svc wifi disable
           adb -s emulator-5554 shell svc data disable
           adb -s emulator-5554 reverse --remove-all

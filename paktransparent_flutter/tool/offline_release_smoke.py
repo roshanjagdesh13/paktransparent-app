@@ -17,6 +17,21 @@ def adb(*args):
     return subprocess.check_output(["adb", "-s", SERIAL, *args], text=True, timeout=45)
 
 
+def assert_offline():
+    # svc data/wifi are asynchronous; require actual settled state, never
+    # merely trust the command exit status. No network is enabled by a retry.
+    deadline = time.monotonic() + 60
+    while True:
+        state = {key: adb("shell", "settings", "get", "global", key).strip()
+                 for key in ("airplane_mode_on", "wifi_on", "mobile_data")}
+        reverse = adb("reverse", "--list").strip()
+        if state == {"airplane_mode_on": "1", "wifi_on": "0", "mobile_data": "0"} and not reverse:
+            return
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"Emulator network did not settle offline: {state}; reverse={reverse!r}")
+        time.sleep(2)
+
+
 def hierarchy():
     adb("shell", "uiautomator", "dump", "/sdcard/offline-window.xml")
     xml = adb("shell", "cat", "/sdcard/offline-window.xml")
@@ -68,6 +83,11 @@ def tap(node):
 
 
 def launch():
+    assert_offline()
+    # The Google APIs emulator's Pixel Launcher can ANR after its first
+    # display setup. Stop only that unrelated launcher in the disposable
+    # emulator, never dismiss an ANR from the app under test.
+    adb("shell", "am", "force-stop", "com.google.android.apps.nexuslauncher")
     adb("shell", "am", "force-stop", PACKAGE)
     out = adb("shell", "am", "start", "-W", "-n", ACTIVITY)
     assert "Status: ok" in out, out
@@ -81,9 +101,7 @@ def screenshot(name):
 
 
 # Fresh installed distribution APK, no backend or reverse tunnel.
-assert not adb("reverse", "--list").strip()
-assert adb("shell", "settings", "get", "global", "wifi_on").strip() == "0"
-assert adb("shell", "settings", "get", "global", "mobile_data").strip() == "0"
+assert_offline()
 launch()
 screenshot("offline-home.png")
 tap(button("New local report"))
@@ -107,4 +125,5 @@ launch()
 tap(button("My drafts"))
 text_node(FIXTURE)
 screenshot("offline-draft.png")
+assert_offline()
 print("Exact signed release APK: cold launch and fictional local draft survived force-stop, no networking or ADB reverse.")
