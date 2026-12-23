@@ -119,20 +119,28 @@ jobs:
           "$tools/apksigner" verify --verbose "$apk"
           "$tools/aapt" dump badging "$apk" | grep "^package: name='com.paktransparent.offline'"
           "$tools/aapt" dump permissions "$apk" > "$RUNNER_TEMP/permissions.txt"
-          ! grep -Eq "android.permission.(INTERNET|CAMERA|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)" "$RUNNER_TEMP/permissions.txt"
+          if grep -Eq 'android[.]permission[.](INTERNET|CAMERA|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)' "$RUNNER_TEMP/permissions.txt"; then
+            cat "$RUNNER_TEMP/permissions.txt"; exit 1
+          fi
           unzip -tq "$apk"
-          adb install -r "$apk"
-          adb shell am force-stop com.paktransparent.offline
-          adb shell am start -W -n com.paktransparent.offline/com.paktransparent.app.MainActivity
-          sleep 10
-          adb shell pidof com.paktransparent.offline
-          adb shell uiautomator dump /sdcard/window.xml
-          adb pull /sdcard/window.xml "$RUNNER_TEMP/window.xml"
-          grep -q 'OFFLINE PILOT' "$RUNNER_TEMP/window.xml"
-          adb exec-out screencap -p > "$RUNNER_TEMP/offline-home.png"
+          # Instrumented debug package in this disposable CI emulator is not an
+          # update target. Test a fresh release installation, never user data.
+          if adb -s emulator-5554 shell pm path com.paktransparent.offline | grep -q '^package:'; then
+            adb -s emulator-5554 uninstall com.paktransparent.offline
+          fi
+          if adb -s emulator-5554 shell pm list packages | grep -Fxq 'package:com.paktransparent.offline'; then
+            echo "Instrumented package remains installed"; exit 1
+          fi
+          adb -s emulator-5554 install "$apk"
+          adb -s emulator-5554 shell wm size 1080x1920
+          adb -s emulator-5554 shell wm density 320
+          adb -s emulator-5554 shell svc wifi disable
+          adb -s emulator-5554 shell svc data disable
+          adb -s emulator-5554 reverse --remove-all
+          python3 paktransparent_flutter/tool/offline_release_smoke.py
           mkdir -p "$RUNNER_TEMP/verified-offline"
           cp "$apk" "$RUNNER_TEMP/verified-offline/PakTransparent-Offline.apk"
-          cp "$RUNNER_TEMP/offline-home.png" "$RUNNER_TEMP/verified-offline/"
+          cp "$RUNNER_TEMP/offline-home.png" "$RUNNER_TEMP/offline-draft.png" "$RUNNER_TEMP/verified-offline/"
           (cd "$RUNNER_TEMP/verified-offline" && sha256sum PakTransparent-Offline.apk > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
