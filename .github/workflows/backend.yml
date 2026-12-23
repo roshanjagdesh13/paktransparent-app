@@ -43,6 +43,10 @@ jobs:
         working-directory: paktransparent_flutter
       - run: flutter test
         working-directory: paktransparent_flutter
+      - name: Configure hosted Gradle memory
+        run: |
+          mkdir -p "$HOME/.gradle"
+          printf '%s\n' 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' > "$HOME/.gradle/gradle.properties"
       - run: flutter build apk --debug -t lib/pilot.dart
         working-directory: paktransparent_flutter
       - run: test -s build/app/outputs/flutter-apk/app-debug.apk
