@@ -71,12 +71,25 @@ jobs:
           export PATH="$sdk_tools:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           printf '%s\n' "$sdk_tools" "$ANDROID_HOME/emulator" "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
-          echo no | avdmanager create avd -n offline_ci -k 'system-images;android-35;google_apis;x86_64' --force
+          # Use the same explicit location for both old and new Android SDK tools.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avds"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          printf '%s\n' "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" "ANDROID_USER_HOME=$ANDROID_USER_HOME" "ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" >> "$GITHUB_ENV"
+          # avdmanager can use a different default .ini directory than emulator.
+          printf 'no\n' | avdmanager create avd -n offline_ci -k 'system-images;android-35;google_apis;x86_64' -p "$ANDROID_AVD_HOME/offline_ci.avd" --force
+          test -s "$ANDROID_AVD_HOME/offline_ci.avd/config.ini"
+          grep -E '^image.sysdir.1=.*system-images/android-35/google_apis/x86_64/?$' "$ANDROID_AVD_HOME/offline_ci.avd/config.ini"
+          # Standard AVD root pointer to the actual avdmanager-generated configuration.
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/offline_ci.avd" > "$ANDROID_AVD_HOME/offline_ci.ini"
+          avdmanager list avd
           ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | tee "$RUNNER_TEMP/emulator-ldd.txt"
           ! grep -q 'libpulse.so.0 => not found' "$RUNNER_TEMP/emulator-ldd.txt"
           "$ANDROID_HOME/emulator/emulator" -version
           "$ANDROID_HOME/emulator/emulator" -accel-check
-          "$ANDROID_HOME/emulator/emulator" -list-avds
+          "$ANDROID_HOME/emulator/emulator" -list-avds | tee "$RUNNER_TEMP/avd-list.txt"
+          grep -Fx offline_ci "$RUNNER_TEMP/avd-list.txt"
           adb start-server
           nohup "$ANDROID_HOME/emulator/emulator" -avd offline_ci -port 5554 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 2048 -cores 2 -verbose > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
           emu_pid=$!
