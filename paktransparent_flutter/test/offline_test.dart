@@ -91,6 +91,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
+        final semantics = tester.ensureSemantics();
         final storage = MemoryStorage();
         // Read the actual bundled snapshot using real I/O before entering the
         // widget test's virtual clock. The Android integration test exercises
@@ -123,6 +124,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Saved locally · Not submitted'), findsOneWidget);
         expect(find.text('Fictional road test draft'), findsOneWidget);
+        try {
+          expect(find.bySemanticsLabel('Saved locally · Not submitted'),
+              findsOneWidget);
+          expect(find.bySemanticsLabel('Fictional road test draft'),
+              findsOneWidget);
+        } finally {
+          semantics.dispose();
+        }
         expect(storage.data, contains('Fictional road test draft'));
         await tester.ensureVisible(find.text('Delete'));
         await tester.tap(find.text('Delete'));

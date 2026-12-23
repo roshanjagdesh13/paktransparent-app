@@ -39,11 +39,10 @@ class _OfflinePilotState extends State<OfflinePilot> {
       error = null;
     });
     try {
-      final result =
-          await (widget.loadSnapshot?.call() ??
-              rootBundle
-                  .loadString('assets/offline/snapshot.json')
-                  .then((s) => jsonDecode(s) as Map<String, dynamic>));
+      final result = await (widget.loadSnapshot?.call() ??
+          rootBundle
+              .loadString('assets/offline/snapshot.json')
+              .then((s) => jsonDecode(s) as Map<String, dynamic>));
       await widget.drafts.load();
       if (mounted) setState(() => desk = result);
     } catch (_) {
@@ -57,10 +56,10 @@ class _OfflinePilotState extends State<OfflinePilot> {
   }
 
   void open(int p, {String view = 'projects', String? project}) => setState(() {
-    page = p;
-    section = view;
-    selectedProject = project;
-  });
+        page = p;
+        section = view;
+        selectedProject = project;
+      });
   Future<void> edit(BuildContext context, [LocalDraft? draft]) async {
     final routes = List<Map<String, dynamic>>.from(desk!['routes']);
     int route = 0;
@@ -208,188 +207,215 @@ class _OfflinePilotState extends State<OfflinePilot> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    theme: AppTheme.lightTheme,
-    darkTheme: AppTheme.darkTheme,
-    locale: Locale(urdu ? 'ur' : 'en'),
-    supportedLocales: const [Locale('en'), Locale('ur')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: Builder(
-      builder: (context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('PakTransparent Offline'),
-          actions: [
-            TextButton(
-              onPressed: () => setState(() => urdu = !urdu),
-              child: Text(urdu ? 'EN' : 'اردو'),
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        locale: Locale(urdu ? 'ur' : 'en'),
+        supportedLocales: const [Locale('en'), Locale('ur')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Builder(
+          builder: (context) => Scaffold(
+            appBar: AppBar(
+              title: const Text('PakTransparent Offline'),
+              actions: [
+                TextButton(
+                  onPressed: () => setState(() => urdu = !urdu),
+                  child: Text(urdu ? 'EN' : 'اردو'),
+                ),
+              ],
             ),
-          ],
-        ),
-        bottomNavigationBar: desk == null
-            ? null
-            : NavigationBar(
-                selectedIndex: page,
-                onDestinationSelected: busy ? null : (i) => open(i),
-                destinations: [
-                  NavigationDestination(
-                    icon: const Icon(Icons.home),
-                    label: t('Home', 'گھر'),
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.account_balance),
-                    label: t('Money & work', 'بجٹ اور کام'),
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.list_alt),
-                    label: t('My drafts', 'میری شکایات'),
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.info_outline),
-                    label: t('About', 'معلومات'),
-                  ),
-                ],
-              ),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: ListView(
-                key: ValueKey((page, section, selectedProject)),
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(
-                        t(
-                          'OFFLINE PILOT · Public-document snapshot. Reports remain on this phone; no official submission or live updates.',
-                          'آف لائن آزمائش۔ عوامی دستاویزات کا محفوظ نسخہ۔ شکایات صرف فون پر رہتی ہیں؛ سرکاری طور پر جمع نہیں ہوتیں۔',
-                        ),
+            bottomNavigationBar: desk == null
+                ? null
+                : NavigationBar(
+                    selectedIndex: page,
+                    onDestinationSelected: busy ? null : (i) => open(i),
+                    destinations: [
+                      NavigationDestination(
+                        icon: const Icon(Icons.home),
+                        label: t('Home', 'گھر'),
                       ),
-                    ),
-                  ),
-                  if (busy) const LinearProgressIndicator(),
-                  if (error != null) ...[
-                    Text(error!),
-                    TextButton(
-                      onPressed: busy ? null : load,
-                      child: Text(t('Retry', 'دوبارہ کوشش')),
-                    ),
-                  ],
-                  if (desk != null) ...[
-                    if (page == 0) ...home(context),
-                    if (page == 1) ...[
-                      Wrap(
-                        spacing: 6,
-                        children: [
-                          for (final v in [
-                            'projects',
-                            'analytics',
-                            'compare',
-                            'insights',
-                          ])
-                            ChoiceChip(
-                              label: Text(v),
-                              selected: section == v,
-                              onSelected: busy ? null : (_) => open(1, view: v),
-                            ),
-                        ],
+                      NavigationDestination(
+                        icon: const Icon(Icons.account_balance),
+                        label: t('Money & work', 'بجٹ اور کام'),
                       ),
-                      PublicExplorer(
-                        desk: desk!,
-                        urdu: urdu,
-                        section: section,
-                        selectedProject: selectedProject,
+                      NavigationDestination(
+                        icon: const Icon(Icons.list_alt),
+                        label: t('My drafts', 'میری شکایات'),
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.info_outline),
+                        label: t('About', 'معلومات'),
                       ),
                     ],
-                    if (page == 2) ...[
-                      FilledButton.icon(
-                        onPressed: busy ? null : () => edit(context),
-                        icon: const Icon(Icons.add),
-                        label: Text(t('New local report', 'نئی مقامی شکایت')),
-                      ),
-                      if (widget.drafts.rows.isEmpty)
-                        Text(
-                          t(
-                            'No local drafts yet',
-                            'ابھی کوئی مقامی شکایت نہیں',
+                  ),
+            body: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: ListView(
+                    key: ValueKey((page, section, selectedProject)),
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(
+                            t(
+                              'OFFLINE PILOT · Public-document snapshot. Reports remain on this phone; no official submission or live updates.',
+                              'آف لائن آزمائش۔ عوامی دستاویزات کا محفوظ نسخہ۔ شکایات صرف فون پر رہتی ہیں؛ سرکاری طور پر جمع نہیں ہوتیں۔',
+                            ),
                           ),
                         ),
-                      for (final d in widget.drafts.rows)
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${d.service} · ${d.area}',
-                                  style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      if (busy) const LinearProgressIndicator(),
+                      if (error != null) ...[
+                        Text(error!),
+                        TextButton(
+                          onPressed: busy ? null : load,
+                          child: Text(t('Retry', 'دوبارہ کوشش')),
+                        ),
+                      ],
+                      if (desk != null) ...[
+                        if (page == 0) ...home(context),
+                        if (page == 1) ...[
+                          Wrap(
+                            spacing: 6,
+                            children: [
+                              for (final v in [
+                                'projects',
+                                'analytics',
+                                'compare',
+                                'insights',
+                              ])
+                                ChoiceChip(
+                                  label: Text(v),
+                                  selected: section == v,
+                                  onSelected:
+                                      busy ? null : (_) => open(1, view: v),
                                 ),
-                                Text(
-                                  t(
-                                    'Saved locally · Not submitted',
-                                    'مقامی طور پر محفوظ · جمع نہیں ہوئی',
+                            ],
+                          ),
+                          PublicExplorer(
+                            desk: desk!,
+                            urdu: urdu,
+                            section: section,
+                            selectedProject: selectedProject,
+                          ),
+                        ],
+                        if (page == 2) ...[
+                          FilledButton.icon(
+                            onPressed: busy ? null : () => edit(context),
+                            icon: const Icon(Icons.add),
+                            label:
+                                Text(t('New local report', 'نئی مقامی شکایت')),
+                          ),
+                          if (widget.drafts.rows.isEmpty)
+                            Text(
+                              t(
+                                'No local drafts yet',
+                                'ابھی کوئی مقامی شکایت نہیں',
+                              ),
+                            ),
+                          for (final d in widget.drafts.rows)
+                            Card(
+                              child: Semantics(
+                                container: true,
+                                explicitChildNodes: true,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${d.service} · ${d.area}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge,
+                                      ),
+                                      // Explicit accessibility boundaries prevent
+                                      // SelectableText's editing semantics from swallowing
+                                      // sibling report status and description in Android.
+                                      Semantics(
+                                        container: true,
+                                        excludeSemantics: true,
+                                        label: t(
+                                          'Saved locally · Not submitted',
+                                          'مقامی طور پر محفوظ · جمع نہیں ہوئی',
+                                        ),
+                                        child: Text(
+                                          t(
+                                            'Saved locally · Not submitted',
+                                            'مقامی طور پر محفوظ · جمع نہیں ہوئی',
+                                          ),
+                                        ),
+                                      ),
+                                      SelectableText(d.id),
+                                      Text('${d.level} · ${d.owner}'),
+                                      Semantics(
+                                        container: true,
+                                        excludeSemantics: true,
+                                        label: d.description,
+                                        child: Text(d.description),
+                                      ),
+                                      Text(
+                                        DateTime.fromMillisecondsSinceEpoch(
+                                                d.updated)
+                                            .toLocal()
+                                            .toString()
+                                            .substring(0, 16),
+                                      ),
+                                      Wrap(
+                                        children: [
+                                          TextButton(
+                                            onPressed: busy
+                                                ? null
+                                                : () => edit(context, d),
+                                            child: Text(t('Edit', 'ترمیم')),
+                                          ),
+                                          TextButton(
+                                            onPressed: busy
+                                                ? null
+                                                : () => delete(context, d),
+                                            child:
+                                                Text(t('Delete', 'حذف کریں')),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                SelectableText(d.id),
-                                Text('${d.level} · ${d.owner}'),
-                                Text(d.description),
-                                Text(
-                                  DateTime.fromMillisecondsSinceEpoch(d.updated)
-                                      .toLocal()
-                                      .toString()
-                                      .substring(0, 16),
-                                ),
-                                Wrap(
-                                  children: [
-                                    TextButton(
-                                      onPressed: busy
-                                          ? null
-                                          : () => edit(context, d),
-                                      child: Text(t('Edit', 'ترمیم')),
-                                    ),
-                                    TextButton(
-                                      onPressed: busy
-                                          ? null
-                                          : () => delete(context, d),
-                                      child: Text(t('Delete', 'حذف کریں')),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                              ),
+                            ),
+                        ],
+                        if (page == 3) ...[
+                          Text(
+                            t(
+                              'Pakistan Transparent · Offline edition',
+                              'پاکستان ٹرانسپیرنٹ · آف لائن',
                             ),
                           ),
-                        ),
+                          Text(
+                            t(
+                              'An independent educational pilot, not an official government service. Budget and tender figures are dated source extracts, not live expenditure. Each source is linked in Money & work.',
+                              'ایک آزاد تعلیمی آزمائش، سرکاری خدمت نہیں۔ بجٹ اور ٹینڈر کے اعداد پرانی دستاویزات کے ہیں۔',
+                            ),
+                          ),
+                          Text(
+                            t(
+                              'Drafts are encrypted in Android app storage. No account, backend, sign-in, or internet connection is needed for the local features. Deleting the app deletes local drafts. External source links may need internet.',
+                              'شکایات فون کی محفوظ اسٹوریج میں رہتی ہیں۔ اکاؤنٹ، سرور یا انٹرنیٹ کی ضرورت نہیں۔ ایپ حذف کرنے سے مقامی شکایات حذف ہو جائیں گی۔',
+                            ),
+                          ),
+                        ],
+                      ],
                     ],
-                    if (page == 3) ...[
-                      Text(
-                        t(
-                          'Pakistan Transparent · Offline edition',
-                          'پاکستان ٹرانسپیرنٹ · آف لائن',
-                        ),
-                      ),
-                      Text(
-                        t(
-                          'An independent educational pilot, not an official government service. Budget and tender figures are dated source extracts, not live expenditure. Each source is linked in Money & work.',
-                          'ایک آزاد تعلیمی آزمائش، سرکاری خدمت نہیں۔ بجٹ اور ٹینڈر کے اعداد پرانی دستاویزات کے ہیں۔',
-                        ),
-                      ),
-                      Text(
-                        t(
-                          'Drafts are encrypted in Android app storage. No account, backend, sign-in, or internet connection is needed for the local features. Deleting the app deletes local drafts. External source links may need internet.',
-                          'شکایات فون کی محفوظ اسٹوریج میں رہتی ہیں۔ اکاؤنٹ، سرور یا انٹرنیٹ کی ضرورت نہیں۔ ایپ حذف کرنے سے مقامی شکایات حذف ہو جائیں گی۔',
-                        ),
-                      ),
-                    ],
-                  ],
-                ],
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    ),
-  );
+      );
   List<Widget> home(BuildContext context) {
     final federal = desk!['finance']['federal'];
     final row = federal['rows'][0];
