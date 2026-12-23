@@ -49,5 +49,28 @@ jobs:
           printf '%s\n' 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' > "$HOME/.gradle/gradle.properties"
       - run: flutter build apk --debug -t lib/pilot.dart
         working-directory: paktransparent_flutter
-      - run: test -s build/app/outputs/flutter-apk/app-debug.apk
-        working-directory: paktransparent_flutter
+      - name: Validate debug APK and write checksums
+        working-directory: paktransparent_flutter/build/app/outputs/flutter-apk
+        run: |
+          set -euo pipefail
+          test -s app-debug.apk
+          unzip -tq app-debug.apk
+          tools_dir="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1 | xargs dirname)"
+          test -x "$tools_dir/apksigner"
+          test -x "$tools_dir/aapt"
+          "$tools_dir/apksigner" verify --verbose --print-certs app-debug.apk | tee APK-SIGNATURE.txt
+          "$tools_dir/aapt" dump badging app-debug.apk | tee APK-METADATA.txt
+          grep -q "^package: name='com.paktransparent.app'" APK-METADATA.txt
+          sha256sum app-debug.apk > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - name: Retain the verified debug pilot APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pakistan-Transparent-debug-pilot-${{ github.sha }}
+          path: |
+            paktransparent_flutter/build/app/outputs/flutter-apk/app-debug.apk
+            paktransparent_flutter/build/app/outputs/flutter-apk/APK-SIGNATURE.txt
+            paktransparent_flutter/build/app/outputs/flutter-apk/APK-METADATA.txt
+            paktransparent_flutter/build/app/outputs/flutter-apk/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
