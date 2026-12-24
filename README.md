@@ -6,31 +6,36 @@ A local Peshawar pilot for exploring public expenditure, tracking citizen report
 
 [Screen inventory](docs/screens.md) · [Progress and limitations](PROGRESS.md) · [Roles, API and setup](paktransparent-backend/OPERATIONS.md) · [Data sources](TRACKER.md)
 
-## Standalone Android citizen edition
+## Choose an edition
 
-[Offline edition](OFFLINE.md) opens without a laptop, server, login or internet. It provides the source-linked public document snapshot and private local report drafts, not live official submission. The connected pilot below remains available.
+**Standalone Android citizen edition (no setup after installation).** The separate evaluation APK opens without a laptop, server, login or internet. It includes the source-linked, dated public document snapshot and private local report drafts; these are not submitted to government systems. See [offline features, limitations and build instructions](OFFLINE.md). [Offline Android verification at 4affd43](https://github.com/roshanjagdesh13/paktransparent-app/actions/runs/51356613562) includes a signed APK's offline launch and saved-draft restart check on an emulator. Physical handset acceptance remains unverified.
 
-## Start locally
+**Connected web and Android pilot (developer setup required).** The following steps run the original local server-backed pilot, including simulated citizen and officer workflows. They are not required to use the standalone Android edition.
+
+## Start the connected web pilot locally
 
 Use Node.js 24.8 or later in the 24 series. The server serves browser assets directly and initializes SQLite on first use. No separate frontend build is needed.
 
 ```sh
-git clone --branch codex/stitch-pilot https://github.com/roshanjagdesh13/paktransparent-app.git
+git clone --branch main https://github.com/roshanjagdesh13/paktransparent-app.git
 cd paktransparent-app/paktransparent-backend
 npm ci --ignore-scripts
 npm test
 npm run test:ui
-npm run test:authenticated
 npm start
 ```
 
-The authenticated suite needs Microsoft Edge. Open [the dashboard](http://127.0.0.1:3100) and [database health](http://127.0.0.1:3100/health). Create a test citizen account or use the local operator instructions for scoped reviewers. Stop the server before backing up the database. Store backups separately with restricted access and encryption. Restore to a separate directory first and verify health and record counts. Keep the service on loopback.
+To run the optional browser regression, install the pinned Chromium browser with `npx playwright-core install chromium` and run `npm run test:authenticated`. Alternatively set `PT_BROWSER_EXECUTABLE` to a compatible Chromium executable or `PT_BROWSER_CHANNEL` to an installed browser channel (for example, `msedge`). [Backend/browser/native verification at 4affd43](https://github.com/roshanjagdesh13/paktransparent-app/actions/runs/51356613913).
+
+Open [the dashboard](http://127.0.0.1:3100) and [database health](http://127.0.0.1:3100/health). Create a test citizen account or use the local operator instructions for scoped reviewers. Stop the server before backing up the database. Store backups separately with restricted access and encryption. Restore to a separate directory first and verify health and record counts. Keep the service on loopback.
 
 ## Screen guide
 
 Open [the introductory tour](http://127.0.0.1:3100/#welcome). The source checkout includes icon fallbacks. To import your own local illustrations from the matching Stitch export, run `node import-art.mjs` from paktransparent-backend before starting the server and building Flutter. Four original illustrations remain local because redistribution rights are unconfirmed.
 
-## Flutter
+## Connected Android pilot (Flutter)
+
+For the standalone Android build, follow [OFFLINE.md](OFFLINE.md) instead.
 
 With Flutter, Android SDK and a compatible JDK installed, start an Android emulator and keep the Node server running. From the repository root run
 
