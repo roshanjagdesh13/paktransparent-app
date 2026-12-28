@@ -1,6 +1,7 @@
 # Pakistan Transparent
 
-A local Peshawar pilot for exploring public expenditure, tracking citizen reports and reviewing project measurements. Public finance figures come from cited documents. Casework and account verification are simulations. Use fictional data only.
+**English and Urdu interface checks across 8 roles and 6 screen widths**<br>
+A Peshawar pilot links spending figures to public records. Citizen reports and account verification are simulated. Use fictional data only.
 
 ![Desktop and mobile dashboard](docs/PakTransparent-Portfolio.png)
 
